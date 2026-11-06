@@ -1,2 +1,8 @@
 # proyecto-comunicaciones-muva
 Repositorio relativo al proyecto de la asignatura "Comunicaciones" del Máster en Vehículos Autónomos
+# G3. Firma y verificación de mensajes V2X (IEEE 1609.2 / ETSI TS 103 097)
+
+## Referencias
+* M. Hasan, S. Mohan, T. Shimizu y H. Lu, «Securing vehicle-to-everything (V2X) communication platforms», IEEE Transactions on Intelligent Vehicles, 5(4), pp. 693–713, 2020. https://doi.org/10.1109/TIV.2020.2987430
+* "IEEE Standard for Wireless Access in Vehicular Environments--Security Services for Application and Management Messages," in IEEE Std 1609.2-2022 (Revision of IEEE Std 1609.2-2016) , vol., no., pp.1-349, 20 March 2023, doi: 10.1109/IEEESTD.2023.10075082. 
+* [ETSI TS 103 097 V2.2.1 (2026-03)](https://www.etsi.org/deliver/etsi_ts/103000_103099/103097/02.02.01_60/ts_103097v020201p.pdf)
