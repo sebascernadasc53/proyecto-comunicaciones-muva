@@ -7,6 +7,8 @@ De forma genérica asistencia a la programación
 
 ### Generar en Latex la estructura base de la memoria
 Fecha: 30/11/2026
+Herramienta: Copilot del VS Code
+Nota: Tenía acceso a los archivos del repositorio
 Promt inicial: 
 ``` text
 En docs/memoria.tex escribe la estructura base para el documento, quiero que incluya:
