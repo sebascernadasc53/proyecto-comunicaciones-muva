@@ -20,3 +20,14 @@ Edita el .gitignore para que al repositorio solo se suba el .tex y el .pdf que g
 Incluye placeholders si no sabes algo.
 ```
 Después del promt inicial se le pidió ajustar el color de los títulos y los placeholders
+
+### Actualizar `README.md` con instrucciones para la preparación del entorno
+Fecha: 30/11/2026
+Herramienta: Copilot del VS Code
+Nota: Tenía acceso a los archivos del repositorio
+Contexto de la conversación: En prompts previos se estaba evaluando el avance del proyecto
+Promt utilizado: 
+``` text
+Escribe en el README las instrucciones para preparar el entorno
+```
+Pendiente de verificar que las instrucciones son correctas
