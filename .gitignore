@@ -1,5 +1,6 @@
 .venv/
 __pycache__/
+privada/
 src/__pycache__/
 
 # Archivos auxiliares generados al compilar docs/memoria.tex
