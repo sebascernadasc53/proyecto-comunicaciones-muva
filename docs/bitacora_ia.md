@@ -1,2 +1,2 @@
 # Bitácora de uso IA
-De forma genéria asistencia a la programación
+De forma genérica asistencia a la programación
