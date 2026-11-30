@@ -2,6 +2,54 @@
 Repositorio relativo al proyecto de la asignatura "Comunicaciones" del Máster en Vehículos Autónomos
 # G3. Firma y verificación de mensajes V2X (IEEE 1609.2 / ETSI TS 103 097)
 
+## Preparar el entorno
+
+Se recomienda Python 3.13 (probado con Python 3.13.15) y Git. Desde PowerShell, clona el repositorio y entra en su carpeta:
+
+```powershell
+git clone https://github.com/sebascernadasc53/proyecto-comunicaciones-muva.git
+Set-Location proyecto-comunicaciones-muva
+```
+
+Crea y activa un entorno virtual local e instala las dependencias fijadas en `requirements.txt`:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Comprueba que se está usando el Python del entorno virtual y que sus dependencias están satisfechas:
+
+```powershell
+python --version
+python -m pip show cryptography
+python -m pip check
+```
+
+La carpeta `.venv/` está excluida de Git. Si PowerShell no permite activar el entorno, no es necesario cambiar la política de ejecución: ejecuta Python directamente con `.\.venv\Scripts\python.exe` en lugar de `python`.
+
+### Jupyter (opcional)
+
+No hay dependencias de Jupyter en `requirements.txt`; para trabajar con notebooks, instala JupyterLab dentro del entorno virtual activado y arráncalo desde la raíz del repositorio:
+
+```powershell
+python -m pip install jupyterlab
+jupyter lab
+```
+
+### OpenSSL (para la comparación del benchmark)
+
+El benchmark de Python puede ejecutarse sin OpenSSL; para comparar resultados, instala OpenSSL y asegúrate de que `openssl` está en `PATH`, o indica la ruta al ejecutable:
+
+```powershell
+openssl version
+python src\bench.py 5000
+python src\bench.py 5000 --openssl="C:\Program Files\OpenSSL-Win64\bin\openssl.exe"
+```
+
+El benchmark busca OpenSSL automáticamente y admite también la variable de entorno `OPENSSL_EXE`.
+
 ## Referencias
 * M. Hasan, S. Mohan, T. Shimizu y H. Lu, «Securing vehicle-to-everything (V2X) communication platforms», IEEE Transactions on Intelligent Vehicles, 5(4), pp. 693–713, 2020. https://doi.org/10.1109/TIV.2020.2987430
 * "IEEE Standard for Wireless Access in Vehicular Environments--Security Services for Application and Management Messages," in IEEE Std 1609.2-2022 (Revision of IEEE Std 1609.2-2016) , vol., no., pp.1-349, 20 March 2023, doi: 10.1109/IEEESTD.2023.10075082. 
