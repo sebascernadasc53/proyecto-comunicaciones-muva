@@ -1,0 +1,147 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{sectsty}
+
+\sectionfont{\color{blue}}
+\newcommand{\pending}[1]{\textcolor{red!75!black}{#1}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black,
+    pdftitle={Firma y verificación de mensajes V2X},
+    pdfauthor={}
+}
+
+\title{Firma y verificación de mensajes V2X\\
+       \large IEEE 1609.2 / ETSI TS 103 097}
+\author{\pending{[Nombre(s) de los autores]}\\[1ex]
+        \pending{[Asignatura / grupo]}}
+\date{\pending{[Fecha de entrega]}}
+
+\begin{document}
+
+\pagenumbering{alph}
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vspace*{2cm}
+    {\Large \pending{[Nombre de la universidad o institución]}\par}
+    \vspace{1.5cm}
+    {\huge\bfseries Firma y verificación de mensajes V2X\par}
+    \vspace{0.5cm}
+    {\Large IEEE 1609.2 / ETSI TS 103 097\par}
+    \vfill
+    {\large
+    \pending{[Nombre(s) de los autores]}\par
+    \pending{[Asignatura y grupo]}\par
+    \pending{[Docente]}\par
+    \vspace{1cm}
+    \pending{[Ciudad]}\par
+    \pending{[Fecha de entrega]}\par}
+\end{titlepage}
+
+\pagenumbering{arabic}
+\tableofcontents
+\clearpage
+
+\section{Objetivo}
+\label{sec:objetivo}
+
+\pending{Describir el objetivo general y los objetivos específicos del proyecto.}
+
+\begin{itemize}[leftmargin=*]
+    \item \pending{Objetivo general.}
+    \item \pending{Objetivos específicos y alcance.}
+\end{itemize}
+
+\section{Método}
+\label{sec:metodo}
+
+\pending{Explicar el diseño y la implementación de la solución, las herramientas
+utilizadas y el procedimiento seguido.}
+
+\begin{itemize}[leftmargin=*]
+    \item \pending{Arquitectura y flujo de los mensajes.}
+    \item \pending{Algoritmos, bibliotecas y parámetros relevantes.}
+    \item \pending{Entorno y procedimiento experimental.}
+\end{itemize}
+
+\section{Resultados}
+\label{sec:resultados}
+
+\pending{Presentar los resultados obtenidos, incluyendo tablas o figuras cuando
+corresponda.}
+
+\pending{Los siguientes valores son preliminares y deben confirmarse para la
+versión final:}
+
+\begin{itemize}[leftmargin=*]
+    \item Firma: aproximadamente \(33\,100\) operaciones por segundo.
+    \item Verificación: aproximadamente \(13\,400\) operaciones por segundo.
+    \item \pending{Resultados adicionales, unidades y condiciones de medida.}
+\end{itemize}
+
+\section{Validación}
+\label{sec:validacion}
+
+\pending{Describir las pruebas realizadas y los criterios usados para determinar si la
+implementación funciona correctamente.}
+
+\begin{itemize}[leftmargin=*]
+    \item \pending{Pruebas funcionales y casos límite.}
+    \item \pending{Comparación con OpenSSL: método y condiciones.}
+    \item \pending{Evidencias, resultados y criterios de aceptación.}
+\end{itemize}
+
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+\pending{Resumir los hallazgos principales y el grado de cumplimiento de los objetivos.}
+
+\begin{itemize}[leftmargin=*]
+    \item \pending{Conclusiones principales.}
+    \item \pending{Posibles líneas de trabajo futuro.}
+\end{itemize}
+
+\section{Limitaciones}
+\label{sec:limitaciones}
+
+\pending{Indicar las limitaciones técnicas, metodológicas y de evaluación que deben
+tenerse en cuenta al interpretar los resultados.}
+
+\begin{itemize}[leftmargin=*]
+    \item \pending{Limitaciones de la implementación.}
+    \item \pending{Limitaciones del entorno y las mediciones.}
+\end{itemize}
+
+\clearpage
+\begin{thebibliography}{9}
+
+\bibitem{hasan2020}
+M. Hasan, S. Mohan, T. Shimizu y H. Lu,
+``Securing vehicle-to-everything (V2X) communication platforms,''
+\textit{IEEE Transactions on Intelligent Vehicles}, vol. 5, n.º 4,
+pp. 693--713, 2020.
+\url{https://doi.org/10.1109/TIV.2020.2987430}
+
+\bibitem{ieee1609}
+\textit{IEEE Standard for Wireless Access in Vehicular Environments--Security
+Services for Application and Management Messages}, IEEE Std 1609.2-2022,
+2023. doi: \url{https://doi.org/10.1109/IEEESTD.2023.10075082}.
+
+\bibitem{etsi103097}
+ETSI, \textit{ETSI TS 103 097 V2.2.1}, 2026.
+\url{https://www.etsi.org/deliver/etsi_ts/103000_103099/103097/02.02.01_60/ts_103097v020201p.pdf}
+
+\end{thebibliography}
+
+\end{document}
