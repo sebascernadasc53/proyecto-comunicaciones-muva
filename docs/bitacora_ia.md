@@ -31,3 +31,8 @@ Promt utilizado:
 Escribe en el README las instrucciones para preparar el entorno
 ```
 Pendiente de verificar que las instrucciones son correctas
+### Certificado completo frente a digest (Test 3)
+Fecha: 01/12/2026
+Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
+Tarea: añadir un certificado sintético (~130 B) y el modo digest/certificado al formato de mensaje (`src/certificados.py`), sus pruebas (`src/test_cert.py`), el benchmark de tamaño, coste de parseo+verificación y carga de canal (`src/bench_cert.py`), y documentar resultados e hipótesis en `docs/resultados.md`.
+Pendiente de revisar las hipótesis de capa física y de reproducir el benchmark en el equipo propio.
