@@ -95,8 +95,24 @@ python src/bench_cert.py 5000            # opcional: --payload=200
 - **Receptor** con la AA como ancla de confianza y caché de certificados validados (clave: HashedId8, comprobando además que los bytes del certificado coinciden). Comprueba emisor, firma de la AA, validez temporal y que el PSID del mensaje esté autorizado. Un mensaje con digest de un certificado que no está en caché se rechaza (ahí iría P2PCD).
 - **Pruebas** (`test_cert.py`): alterar cualquier bit de un mensaje (digest o certificado, con y sin caché) lo invalida (0 de 6064 alteraciones aceptadas en las cuatro combinaciones); un certificado alterado no entra en la caché; una AA no confiable y un PSID no autorizado se rechazan; tras recibir el certificado una vez, los mensajes con digest verifican.
 
-### Resultados (Python 3.13.18, cryptography 50.0.1, Intel Xeon 2.3 GHz, 1 hilo, n = 5000, payload = 200 B)
-Medianas en µs. `openssl speed ecdsap256` en la misma máquina: 19,3 µs firmar y 60,6 µs verificar, coherente con la cifra de Python.
+### Resultados en el equipo propio (1 hilo, n = 5000, payload = 200 B)
+Entorno: el mismo del Test 3 (`cryptography` 50.0.2).
+
+| Operación | Mediana (µs) | p5 (µs) | p95 (µs) | op/s |
+|---|---:|---:|---:|---:|
+| Firmar (digest) | 30,7 | 29,5 | 38,4 | 32 573 |
+| Firmar (certificado) | 48,3 | 35,3 | 64,4 | 20 704 |
+| Verificar con digest (certificado en caché) | 85,8 | 79,8 | 124,0 | 11 662 |
+| Verificar con certificado, caché acierta | 81,3 | 76,0 | 114,8 | 12 300 |
+| Verificar con certificado, sin caché | 188,6 | 182,3 | 254,2 | 5 302 |
+| Verificar con certificado, primer contacto | 194,3 | 183,9 | 279,4 | 5 147 |
+| · HashedId8 del certificado (SHA-256) | 0,8 | 0,8 | 0,9 | |
+| · Validar certificado (firma de la AA + descompresión del punto) | 101,5 | 100,8 | 112,1 | |
+
+Firmar con certificado hace el mismo trabajo criptográfico que firmar con digest (solo cambia qué bytes se concatenan), así que la diferencia de 30,7 frente a 48,3 µs es ruido de esta ejecución: su p5 (35,3 µs) está cerca del de digest y en la nube las dos cuestan lo mismo. Por la misma razón, digest y "certificado con acierto de caché" son indistinguibles (85,8 frente a 81,3 µs): el parseo y el SHA-256 del certificado cuestan <1 µs. Lo que encarece el certificado completo es **validarlo** (una segunda verificación ECDSA, ~2,2x el coste por mensaje), y eso solo ocurre en el primer contacto con cada emisor o si no hay caché.
+
+### Contraste: contenedor en la nube (Python 3.13.18, cryptography 50.0.1, Intel Xeon 2.3 GHz)
+`openssl speed ecdsap256` en la misma máquina: 19,3 µs firmar y 60,6 µs verificar, coherente con la cifra de Python.
 
 | Operación | Mediana (µs) | p95 (µs) | op/s |
 |---|---:|---:|---:|
@@ -108,7 +124,9 @@ Medianas en µs. `openssl speed ecdsap256` en la misma máquina: 19,3 µs firmar
 | · HashedId8 del certificado (SHA-256) | 0,4 | 0,4 | |
 | · Validar certificado (firma de la AA + descompresión del punto) | 81,8 | 101,1 | |
 
-Entre ejecuciones las medianas varían unos ±5 µs, así que digest y "certificado con acierto de caché" son indistinguibles: el parseo y el SHA-256 del certificado cuestan <1 µs. Lo que encarece el certificado completo es **validarlo** (una segunda verificación ECDSA, ~2,4x el coste por mensaje), y eso solo ocurre en el primer contacto con cada emisor o si no hay caché.
+Las cifras absolutas son ~25-30 % mejores que en el equipo propio, pero las proporciones se mantienen: sin caché la verificación cuesta ~2,2-2,4x y el parseo del certificado es despreciable.
+
+### Tamaño y tiempo en el aire (no depende de la máquina)
 
 | Modo | Mensaje seguro | Trama 802.11p | Tiempo en el aire a 6 Mb/s |
 |---|---:|---:|---:|
@@ -118,22 +136,22 @@ Entre ejecuciones las medianas varían unos ±5 µs, así que digest y "certific
 El certificado completo supone **+43 % de tamaño del mensaje seguro y +31 % de tiempo en el aire**.
 
 ### Carga de canal y número máximo de vehículos
-CBR por vehículo = f · t_aire. N canal = vehículos que caben antes de alcanzar el CBR indicado; N CPU = vehículos cuyos mensajes puede verificar un núcleo dedicado.
+CBR por vehículo = f · t_aire. N canal = vehículos que caben antes de alcanzar el CBR indicado; N CPU = vehículos cuyos mensajes puede verificar un núcleo dedicado (con las medianas de cada máquina).
 
-| Política | f (Hz) | CBR por vehículo | N canal (CBR 0,6) | N canal (CBR 1) | N CPU |
-|---|---:|---:|---:|---:|---:|
-| Siempre digest | 1 | 0,054 % | 1119 | 1866 | 15 841 |
-| Siempre certificado (con caché) | 1 | 0,070 % | 852 | 1420 | 15 657 |
-| Siempre certificado (sin caché) | 1 | 0,070 % | 852 | 1420 | 6 445 |
-| Siempre digest | 10 | 0,536 % | 112 | 187 | 1 584 |
-| Siempre certificado (con caché) | 10 | 0,704 % | 85 | 142 | 1 566 |
-| Siempre certificado (sin caché) | 10 | 0,704 % | 85 | 142 | 645 |
-| ETSI: 1 certificado/s, resto digest (con caché) | 10 | 0,553 % | 109 | 181 | 1 582 |
+| Política | f (Hz) | CBR por vehículo | N canal (CBR 0,6) | N canal (CBR 1) | N CPU (equipo propio) | N CPU (nube) |
+|---|---:|---:|---:|---:|---:|---:|
+| Siempre digest | 1 | 0,054 % | 1119 | 1866 | 11 662 | 15 841 |
+| Siempre certificado (con caché) | 1 | 0,070 % | 852 | 1420 | 12 300 | 15 657 |
+| Siempre certificado (sin caché) | 1 | 0,070 % | 852 | 1420 | 5 302 | 6 445 |
+| Siempre digest | 10 | 0,536 % | 112 | 187 | 1 166 | 1 584 |
+| Siempre certificado (con caché) | 10 | 0,704 % | 85 | 142 | 1 230 | 1 566 |
+| Siempre certificado (sin caché) | 10 | 0,704 % | 85 | 142 | 530 | 645 |
+| ETSI: 1 certificado/s, resto digest (con caché) | 10 | 0,553 % | 109 | 181 | 1 172 | 1 582 |
 
 Conclusiones:
-- Con estas hipótesis **el límite es el canal, no la CPU**: a 10 Hz caben ~85-112 vehículos por canal con CBR 0,6, mientras que un núcleo podría verificar los mensajes de ~1 600 (o ~650 si validase el certificado en cada mensaje).
+- Con estas hipótesis **el límite es el canal, no la CPU**, en las dos máquinas: a 10 Hz caben ~85-112 vehículos por canal con CBR 0,6, mientras que un núcleo del equipo propio podría verificar los mensajes de ~1 170 (o ~530 si validase el certificado en cada mensaje).
 - Enviar siempre el certificado reduce la capacidad del canal un **24 %** (112 → 85 vehículos a 10 Hz). La política de ETSI (certificado una vez por segundo) recupera casi todo: 109 vehículos, solo un 3 % menos que digest puro. A 1 Hz la política ETSI equivale a enviar siempre el certificado.
-- La caché de certificados es imprescindible si se envía el certificado completo: sin ella el coste de verificación se multiplica por ~2,4.
+- La caché de certificados es imprescindible si se envía el certificado completo: sin ella el coste de verificación se multiplica por ~2,2-2,4.
 
 ### Hipótesis del modelo
 - Certificado y mensaje con formato propio inspirado en 1609.2 / TS 103 097, no COER. La firma va como r||s (64 B); en 1609.2 `EcdsaP256Signature` ocupa 66 B con los tags del CHOICE.
