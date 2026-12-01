@@ -60,6 +60,19 @@ python src\bench.py 5000 --json=resultados.json # guarda las cifras en JSON
 python src\bench.py 5000 --no-hist             # sin histogramas (por defecto se guardan en docs\figuras\)
 ```
 
+### Modelo de escalabilidad y verificación por lotes
+
+`src/escalabilidad.py` mide el coste por verificación en un núcleo, el rendimiento con varios procesos e hilos, modela la verificación por lotes (que `cryptography` no ofrece) y calcula el número máximo de vehículos para 1-10 mensajes/s, con las hipótesis impresas al principio de la salida. Tarda alrededor de un minuto:
+
+```powershell
+python src\test_lotes.py                                     # pruebas del modelo de lotes
+python src\escalabilidad.py 5000 --json=docs\datos\escalabilidad.json
+python src\escalabilidad.py --quick                           # prueba rápida
+python src\escalabilidad.py 5000 --workers=8 --rho=0.5        # hasta 8 procesos; 50 % de CPU para seguridad
+```
+
+Las figuras se guardan en `docs\figuras\escalabilidad_*.png`. Cierra otros programas pesados mientras se ejecuta: la medición en paralelo usa todos los núcleos.
+
 ## Referencias
 * M. Hasan, S. Mohan, T. Shimizu y H. Lu, «Securing vehicle-to-everything (V2X) communication platforms», IEEE Transactions on Intelligent Vehicles, 5(4), pp. 693–713, 2020. https://doi.org/10.1109/TIV.2020.2987430
 * "IEEE Standard for Wireless Access in Vehicular Environments--Security Services for Application and Management Messages," in IEEE Std 1609.2-2022 (Revision of IEEE Std 1609.2-2016) , vol., no., pp.1-349, 20 March 2023, doi: 10.1109/IEEESTD.2023.10075082. 

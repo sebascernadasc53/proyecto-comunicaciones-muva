@@ -161,3 +161,79 @@ Conclusiones:
 - Capa física ITS-G5 (802.11p) en canal de 10 MHz a 6 Mb/s: 40 µs de preámbulo + SIGNAL y símbolos de 8 µs con 48 bits de datos. Un único canal, sin retransmisiones; el CBR cuenta solo el tiempo en el aire (AIFS y backoff no ocupan el canal pero reducen el máximo práctico, por eso se usa CBR 0,6 como referencia, en torno a donde DCC pasa a estado restrictivo).
 - Todos los vehículos se oyen entre sí (intersección densa, sin terminales ocultos) y todos los mensajes recibidos se verifican.
 - CPU: un núcleo dedicado solo a verificar, sin verificación por lotes ni aceleración hardware. El coste por mensaje de la política ETSI es la media ponderada de los casos con acierto de caché; el primer contacto con cada vehículo se trata como transitorio.
+
+## Test 5: modelo de escalabilidad y verificación por lotes
+Código: `src/escalabilidad.py` (mediciones, modelo y figuras), `src/lotes_ecc.py` (modelo de verificación por lotes con recuento de operaciones), `src/test_lotes.py` (pruebas) y `src/canal.py` (hipótesis de capa física, compartidas con `bench_cert.py`). Ejecución:
+
+``` bash
+python src/test_lotes.py
+python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad.json   # ~1 min; --quick para una prueba rápida
+```
+
+Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `escalabilidad_lotes.png`. Las cifras de abajo son del contenedor en la nube (4 vCPU Xeon 2.1 GHz, Python 3.13.18, cryptography 50.0.2 con OpenSSL 4.0.3); los datos completos están en `docs/datos/escalabilidad_nube.json`. `openssl speed ecdsap256` en la misma máquina: 14 464 verificaciones/s (69 µs), frente a 78,8 µs de mediana en Python.
+
+### Hipótesis del modelo
+- **H1** Intersección densa: todos los vehículos se oyen entre sí, cada uno emite f = 1-10 CAM/s (EN 302 637-2) y el receptor verifica **todos** los mensajes (sin verificación bajo demanda).
+- **H2** Capacidad V = verificaciones/s medidas (mediana) × ρ, con ρ = 1 (núcleos dedicados a verificar). **N_max = V / f**. Con el p95 en lugar de la mediana, V bajaría un 10-30 %.
+- **H3** Caso normal: digest y certificado en caché. Peor caso: certificado completo validado en cada mensaje. No se cuentan la firma propia ni el resto de la pila.
+- **H4** Paralelo: mensajes independientes repartidos sin coste de reparto; V(K) = V(1) × aceleración medida con K procesos (acotada a K).
+- **H5** Lotes: modelo, no medida (ver abajo). Variante ECDSA\* con R comprimido, z_i de 128 bits, emisores distintos, solo se acelera la parte ECDSA del tiempo (Amdahl).
+- **H6** Canal: un canal ITS-G5 de 10 MHz a 6 Mb/s, CBR de referencia 0,6, mensaje con digest de 288 B (Test 4).
+- **H7** Ocupación física: 4 accesos × 2 sentidos × 3 carriles en un radio de 300 m; atasco con un vehículo cada 7 m (**1 029 vehículos**) o tráfico denso en movimiento cada 20 m (360).
+
+### 1. Coste por verificación (1 núcleo, n = 5000)
+
+| Caso | Mediana (µs) | p5 | p95 | Verificaciones/s |
+|---|---:|---:|---:|---:|
+| P-256, digest | 78,8 | 73,4 | 114,9 | 12 695 |
+| · parte que no es ECDSA (parseo + 2 SHA-256) | 2,5 | 2,4 | 3,5 | |
+| Brainpool P256r1, digest | 291,2 | 221,2 | 474,4 | 3 434 |
+| P-256, certificado sin caché | 192,2 | 177,6 | 265,2 | 5 203 |
+
+El 97 % del coste de verificar es la operación de curva elíptica: es lo único que pueden acelerar los lotes.
+
+### 2. Verificación en paralelo (P-256, 2 s por punto, mediana de 3)
+
+| Procesos / hilos | Procesos (ver/s) | Aceleración | Hilos (ver/s) | Aceleración |
+|---:|---:|---:|---:|---:|
+| 1 | 12 133 | 1,00x | 11 998 | 0,99x |
+| 2 | 24 538 | 2,02x | 20 679 | 1,70x |
+| 4 | 50 126 | 4,13x | 33 545 | 2,76x |
+
+- Con **procesos** la verificación escala de forma prácticamente lineal: los mensajes son independientes y cada proceso tiene sus propias claves. La eficiencia > 100 % es ruido del entorno virtualizado; en el modelo se acota a K.
+- Con **hilos** también escala (`cryptography` libera el GIL durante la operación de OpenSSL), pero menos (2,8x con 4 hilos): el parseo y el hash en Python sí retienen el GIL.
+- En un equipo con turbo, la aceleración será sublineal: un solo núcleo sube más de frecuencia que todos a la vez.
+
+### 3. Verificación por lotes
+`cryptography` (y la API de OpenSSL) **no implementan verificación por lotes de ECDSA**, así que se ha modelado. `src/lotes_ecc.py` implementa en Python puro sobre P-256, contando las multiplicaciones en F_p:
+- **Verificación individual** imitando a OpenSSL (`ecp_nistz256`): u1·G con tabla precalculada (ventanas de 7 bits) y u2·Q con ventana con signo de 5 bits. Cuesta ≈ 3 390 multiplicaciones.
+- **Verificación por lotes** con el test de exponentes pequeños de Bellare-Garay-Rabin sobre la ecuación de ECDSA\* (Antipa et al.): (Σ z_i·e_i·w_i)·G + Σ (z_i·r_i·w_i)·Q_i − Σ z_i·R_i = O, con z_i aleatorios de 128 bits y la suma multiescalar con el método de Pippenger. ECDSA estándar solo transmite r = x(R); para conocer R hay que enviar su paridad de y. IEEE 1609.2 lo permite: la firma `EcdsaP256Signature` lleva `rSig` como `EccP256CurvePoint`, que puede ser `x-only` o `compressed-y-0/1`.
+- `test_lotes.py` comprueba con firmas reales de `cryptography` que un lote válido se acepta, que basta una firma alterada en un bit para rechazarlo y que sin z_i aleatorios dos firmas falsas que se compensan pasarían.
+
+| Tamaño del lote n | 1 | 8 | 16 | 32 | **64** | 128 | 256 | 1024 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Aceleración ECDSA, R comprimido | 0,52 | 1,26 | 1,52 | 1,78 | **2,03** | 2,57 | 2,82 | 3,51 |
+| Aceleración ECDSA, R sin comprimir | 0,55 | 1,41 | 1,73 | 2,10 | 2,45 | 3,29 | 3,73 | 5,02 |
+| 10 mensajes por emisor (R comprimido) | 0,54 | 1,26 | 1,51 | 2,12 | 2,87 | 3,52 | 4,52 | |
+| Verificaciones/s en 1 núcleo (Amdahl) | 6 754 | 15 810 | 18 936 | 22 050 | **24 933** | 31 064 | 33 926 | 41 286 |
+
+- El lote solo compensa a partir de **n ≈ 8**. Con n = 64 duplica la capacidad (2,0x), en línea con la literatura: Das, Karati et al. (2012) obtienen como máximo ~1,7-2x con firmas de emisores distintos (lotes de hasta 8, solo con r) y más de 6x si todas son del mismo emisor. Ed25519, diseñado para lotes, logra ~2x con lotes de 64 (Bernstein et al., 2011).
+- La **descompresión de R** (una raíz cuadrada en F_p, ~270 multiplicaciones por firma) se come buena parte de la ganancia: enviar R sin comprimir (+32 B por mensaje) daría 2,45x con n = 64, a cambio de más ocupación del canal.
+- **Latencia**: el canal entrega como mucho ~1 120 mensajes/s (CBR 0,6), así que un lote de 64 tarda 57 ms en llenarse. Con un presupuesto de 100 ms por CAM, n = 64 es el mayor lote razonable (ganancia 1,96x).
+- **Firmas inválidas**: si el lote falla hay que encontrar las culpables (búsqueda binaria). Con n = 64 el lote deja de compensar con solo **~0,7 % de mensajes inválidos**, y con un 10 % cuesta 3,6x más que verificar uno a uno. Un atacante que inyecte firmas falsas anula la ventaja: hace falta volver a la verificación individual cuando sube la tasa de fallos.
+
+### 4. Número máximo de vehículos
+
+| Escenario | V (ver/s) | f = 1 | f = 2 | f = 5 | f = 10 | f máx. en atasco (1 029 veh.) |
+|---|---:|---:|---:|---:|---:|---:|
+| P-256, 1 núcleo | 12 695 | 12 694 | 6 347 | 2 538 | **1 269** | 12,3 Hz |
+| P-256, 4 núcleos | 50 778 | 50 778 | 25 389 | 10 155 | 5 077 | 49,4 Hz |
+| P-256, 1 núcleo + lotes de 64 (modelo) | 24 933 | 24 933 | 12 466 | 4 986 | 2 493 | 24,2 Hz |
+| P-256, certificado sin caché, 1 núcleo | 5 203 | 5 203 | 2 601 | 1 040 | 520 | 5,1 Hz |
+| Brainpool P256r1, 1 núcleo | 3 434 | 3 433 | 1 716 | 686 | **343** | 3,3 Hz |
+| *Canal ITS-G5, CBR 0,6 (digest)* | | *1 119* | *560* | *224* | *112* | |
+
+Conclusiones:
+- **Con P-256 un solo núcleo basta** para verificar los mensajes de ~1 270 vehículos a 10 Hz, más que los que caben físicamente en una intersección en atasco (~1 030 en 300 m). Con Brainpool o sin caché de certificados, un núcleo solo atiende 343-520 vehículos a 10 Hz: no basta en un atasco y hacen falta 2-3 núcleos.
+- **El límite real es el canal**: un canal ITS-G5 solo transporta ~1 120 mensajes/s con CBR 0,6 (~1 870 saturado), es decir, 112 vehículos a 10 Hz. Verificar esa tasa ocupa el **8,8 %** de un núcleo con P-256, el 21,5 % sin caché y el 32,6 % con Brainpool. DCC reduce f mucho antes de que la CPU sea el cuello de botella.
+- La CPU puede pasar a ser el límite con varios canales, C-V2X (más capacidad radio), hardware embebido más lento que este Xeon (una OBU con un procesador ARM de bajo consumo puede ser varias veces más lenta; no se ha medido) o si la CPU es compartida con otras tareas (ρ < 1). Para esos casos, **paralelizar escala casi linealmente** y es la opción sencilla; los **lotes** dan ~2x adicionales en el mejor caso, pero exigen enviar R comprimido, añaden latencia y son frágiles ante firmas inválidas. Otras opciones, no evaluadas aquí, son un acelerador criptográfico hardware y la verificación bajo demanda (verificar solo los mensajes que la aplicación va a usar).
