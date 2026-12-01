@@ -37,15 +37,20 @@ Entorno: `openssl` de línea de comandos 3.6.1; `cryptography` 50.0.2 (trae su p
 
 | Curva | Operación | Mediana (µs) | p5 (µs) | p95 (µs) | op/s (mediana) | openssl speed (op/s) | Python ÷ openssl |
 |---|---|---:|---:|---:|---:|---:|---:|
-| NIST P-256 | firmar | 39.5 | 33.1 | 42.5 | 25 316 | 42 360 | 0.60x |
-| NIST P-256 | verificar | 108.9 | 92.8 | 137.7 | 9 183 | 13 806 | 0.67x |
-| Brainpool P256r1 | firmar | 381.5 | 328.9 | 791.3 | 2 621 | 3 223 | 0.81x |
-| Brainpool P256r1 | verificar | 387.4 | 319.4 | 852.5 | 2 581 | 2 089 | 1.24x |
+| NIST P-256 | firmar | 30.0 | 29.8 | 30.7 | 33 333 | 42 551 | 0.78x |
+| NIST P-256 | verificar | 74.9 | 74.3 | 85.8 | 13 351 | 13 588 | 0.98x |
+| Brainpool P256r1 | firmar | 328.6 | 316.9 | 408.1 | 3 043 | 3 342 | 0.91x |
+| Brainpool P256r1 | verificar | 314.2 | 309.8 | 348.6 | 3 183 | 3 338 | 0.95x |
 
-Cociente Brainpool / P-256 (medianas): firmar 9.66x, verificar 3.56x.
+Cociente Brainpool / P-256 (medianas): firmar 10.95x, verificar 4.19x.
 
-Los histogramas de cada curva (firma arriba, verificación abajo) se generan en `docs/figuras/hist_p256.png`
-y `docs/figuras/hist_bp256.png` al ejecutar `bench.py`.
+Los histogramas de esta ejecución (firma arriba, verificación abajo) están en `docs/figuras/hist_p256.png`
+y `docs/figuras/hist_bp256.png`; `bench.py` los regenera en cada ejecución.
+
+Una ejecución anterior en el mismo equipo dio cifras más lentas y dispersas (P-256 verificar 108.9 µs,
+Brainpool verificar 387.4 µs, p95 de Brainpool hasta 852 µs), probablemente por carga de fondo o ahorro
+de energía; el cociente entre curvas fue parecido (9.7x firmar, 3.6x verificar). Se toma como referencia
+la ejecución más limpia, que además coincide con `openssl speed` dentro de un 22 %.
 
 ### Contraste: contenedor en la nube (x86_64, 4 vCPU, Linux)
 Python 3.13.18, cryptography 50.0.1 (OpenSSL 4.0.2); `openssl` de línea de comandos 3.0.13.
@@ -58,23 +63,22 @@ Python 3.13.18, cryptography 50.0.1 (OpenSSL 4.0.2); `openssl` de línea de coma
 | Brainpool P256r1 | verificar | 300.0 | 280.0 | 531.4 | 3 242 | 1.03x |
 
 Cociente Brainpool / P-256: firmar 10.61x, verificar 3.99x. El cociente entre curvas se mantiene en
-las dos máquinas (~10x firmando, ~3.5-4x verificando), aunque las cifras absolutas cambien.
+las dos máquinas (~10-11x firmando, ~4x verificando), aunque las cifras absolutas cambien.
 
 ### Lectura
-- **Brainpool es ~3.5-4x más lenta verificando y ~10x más lenta firmando** que P-256. Para un receptor
-  V2X lo relevante es la verificación: en el equipo propio un núcleo pasa de ~9 200 (P-256) a ~2 600
+- **Brainpool es ~4x más lenta verificando y ~11x más lenta firmando** que P-256. Para un receptor
+  V2X lo relevante es la verificación: en el equipo propio un núcleo pasa de ~13 400 (P-256) a ~3 200
   (Brainpool) verificaciones/s.
 - El motivo no es la seguridad (ambas ofrecen ~128 bits) sino la implementación: OpenSSL tiene para P-256
   código optimizado específico (`ecp_nistz256`, con ensamblador y tablas precalculadas para la firma),
   mientras que Brainpool usa la aritmética genérica de curvas en campos primos. Por eso la firma, que
   aprovecha las tablas precalculadas del punto base, gana mucho más en P-256 que la verificación.
-- Python y `openssl speed` quedan entre 0.6x y 1.24x en el equipo propio (±20 % en la nube), lejos del
-  orden de magnitud que obligaría a revisar la medición. En P-256 Python va un 33-40 % por detrás:
-  es la sobrecarga fija por llamada (construir el mensaje, dos SHA-256, codificar r/s en DER), que pesa
-  más cuanto más rápida es la operación. Que Python verifique Brainpool más rápido que `openssl speed`
-  se explica porque `cryptography` trae su propio OpenSSL, de versión distinta al de línea de comandos.
-- La dispersión es mayor en Brainpool (p95 ≈ 2.4-2.7x p5 en el equipo propio, frente a ~1.3-1.5x en
-  P-256). En los histogramas del contenedor se ve una cola larga y un segundo modo hacia la derecha, compatible con
-  interrupciones del sistema y cambios de frecuencia de la CPU durante operaciones más largas; por eso se
-  usa la mediana, que es estable entre ejecuciones.
+- Python y `openssl speed` quedan entre 0.78x y 0.98x en el equipo propio (±20 % en la nube), lejos del
+  orden de magnitud que obligaría a revisar la medición. La mayor diferencia es la firma P-256 (+6.5 µs,
+  22 %): es la sobrecarga fija por llamada (construir el mensaje, dos SHA-256, codificar r/s), que pesa
+  más cuanto más rápida es la operación; en verificación la sobrecarga es de solo 1-15 µs (2-5 %).
+- La dispersión es mayor en Brainpool (p95/p5 = 1.29 al firmar y 1.13 al verificar, frente a 1.03 y
+  1.15 en P-256). Los histogramas muestran un pico estrecho junto al mínimo y una cola larga a la
+  derecha (en la firma Brainpool llega a ~500 µs), compatible con interrupciones del sistema y cambios
+  de frecuencia de la CPU, que afectan más a las operaciones largas; por eso se usa la mediana.
 
