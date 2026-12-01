@@ -31,3 +31,10 @@ Promt utilizado:
 Escribe en el README las instrucciones para preparar el entorno
 ```
 Pendiente de verificar que las instrucciones son correctas
+
+### Comparar NIST P-256 y Brainpool P256r1
+Fecha: 01/12/2026
+Herramienta: Claude Code (Claude Projects), con acceso al repositorio
+Tarea: parametrizar la curva en `src/v2x_common.py`, `sender.py` y `receiver.py`; subir la carga útil sintética a 200 B (tamaño CAM); ampliar `src/bench.py` y `src/test_basic.py` a las dos curvas; comparar con `openssl speed ecdsap256 ecdsabrp256r1`; documentar en `docs/resultados.md` (Test 3).
+Pendiente de verificar: repetir el benchmark en el equipo propio y revisar las hipótesis sobre el tamaño del CAM.
+
