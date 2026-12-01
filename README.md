@@ -50,6 +50,16 @@ python src\bench.py 5000 --openssl="C:\Program Files\OpenSSL-Win64\bin\openssl.e
 
 El benchmark busca OpenSSL automáticamente y admite también la variable de entorno `OPENSSL_EXE`.
 
+Por defecto se miden las dos curvas admitidas por IEEE 1609.2 / ETSI TS 103 097 (NIST P-256 y Brainpool P256r1) con una carga útil sintética de 200 B. Opciones:
+
+```powershell
+python src\bench.py 5000 --curve=p256          # solo una curva (p256 | bp256 | all)
+python src\bench.py 5000 --payload=300         # otro tamaño de carga útil, en bytes
+python src\bench.py 5000 --no-openssl          # sin la referencia de openssl speed
+python src\bench.py 5000 --json=resultados.json # guarda las cifras en JSON
+python src\bench.py 5000 --no-hist             # sin histogramas (por defecto se guardan en docs\figuras\)
+```
+
 ## Referencias
 * M. Hasan, S. Mohan, T. Shimizu y H. Lu, «Securing vehicle-to-everything (V2X) communication platforms», IEEE Transactions on Intelligent Vehicles, 5(4), pp. 693–713, 2020. https://doi.org/10.1109/TIV.2020.2987430
 * "IEEE Standard for Wireless Access in Vehicular Environments--Security Services for Application and Management Messages," in IEEE Std 1609.2-2022 (Revision of IEEE Std 1609.2-2016) , vol., no., pp.1-349, 20 March 2023, doi: 10.1109/IEEESTD.2023.10075082. 

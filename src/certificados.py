@@ -1,4 +1,4 @@
-"""Paso 3: certificado sintético y SignerIdentifier (digest o certificado completo).
+"""Paso 4: certificado sintético y SignerIdentifier (digest o certificado completo).
 
 Modelo simplificado inspirado en IEEE 1609.2 (cláusula 6.4) y ETSI TS 103 097 (cláusula 7.2).
 NO es COER real, pero los campos y tamaños se han elegido para parecerse a un certificado de
@@ -32,6 +32,7 @@ from receiver import VehicleReceiver
 
 PSID_DENM = 37
 TAG_DIGEST, TAG_CERT = 0x80, 0x81
+SIG_LEN = 64                             # r(32) + s(32), P-256
 SEQ_OF_ONE = b"\x01\x01"                 # COER: longitud de la cuenta (1 B) + cuenta = 1
 TAI_2004_UNIX = 1072915200               # 2004-01-01 en tiempo Unix (se ignoran segundos intercalares)
 DURATION_HOURS = 0x84                    # tag CHOICE Duration.hours

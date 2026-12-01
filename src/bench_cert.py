@@ -1,4 +1,4 @@
-"""Paso 3 (benchmark): certificado completo frente a digest.
+"""Paso 4 (benchmark): certificado completo frente a digest.
 
 Mide, para cada modo de SignerIdentifier, el tamaño del mensaje, el coste de construirlo (firma) y
 el de parsearlo y verificarlo, y estima la carga de canal (CBR) en ITS-G5 y el número máximo de
@@ -45,7 +45,7 @@ def medir(fn, n=N, setup=None):
     return st.median(t) / 1e3, t[n // 20] / 1e3, t[n * 19 // 20] / 1e3
 
 
-payload = (b"CAM " + bytes(i % 256 for i in range(PAYLOAD_LEN)))[:PAYLOAD_LEN]
+payload = synthetic_cam(PAYLOAD_LEN)
 tx = CertSender()
 m_dig = tx.build_message(payload, signer="digest")
 m_crt = tx.build_message(payload, signer="certificate")

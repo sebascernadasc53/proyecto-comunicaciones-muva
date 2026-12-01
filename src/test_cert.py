@@ -1,4 +1,4 @@
-"""Paso 3 (pruebas): mensajes con digest y con certificado completo."""
+"""Paso 4 (pruebas): mensajes con digest y con certificado completo."""
 from certificados import *
 
 tx = CertSender()
