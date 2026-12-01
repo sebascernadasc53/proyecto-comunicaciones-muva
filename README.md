@@ -57,6 +57,7 @@ python src\bench.py 5000 --curve=p256          # solo una curva (p256 | bp256 | 
 python src\bench.py 5000 --payload=300         # otro tamaño de carga útil, en bytes
 python src\bench.py 5000 --no-openssl          # sin la referencia de openssl speed
 python src\bench.py 5000 --json=resultados.json # guarda las cifras en JSON
+python src\bench.py 5000 --no-hist             # sin histogramas (por defecto se guardan en docs\figuras\)
 ```
 
 ## Referencias

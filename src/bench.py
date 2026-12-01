@@ -4,6 +4,9 @@ Brainpool P256r1; comparar cada curva con su referencia en openssl speed.
 Uso:
     python src/bench.py [N] [--curve=all|p256|bp256] [--payload=BYTES] [--seconds=S]
                         [--openssl=RUTA] [--no-openssl] [--json=FICHERO]
+                        [--hist-dir=CARPETA] [--no-hist]
+
+Por defecto guarda un histograma por curva (firma arriba, verificación abajo) en docs/figuras/.
 """
 import json, os, platform, re, shutil, statistics as st, subprocess, sys, time
 
@@ -23,6 +26,7 @@ N = int(_nums[0]) if _nums else 5000
 WARMUP = 200
 PAYLOAD_LEN = int(opt("payload", CAM_PAYLOAD_LEN))
 OSSL_SECONDS = int(opt("seconds", 3))
+HIST_DIR = opt("hist-dir", os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "figuras")))
 _c = opt("curve", "all")
 SEL = list(CURVES) if _c == "all" else [_c]
 for c in SEL:
@@ -45,6 +49,31 @@ def medir(fn, n):
     return t
 
 
+def histograma(c, sign_t, ver_t, carpeta):
+    """Figura por curva: histograma de tiempos de firma (arriba) y de verificación (abajo), en µs."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(8, 7))
+    for ax, t, op, color in ((a1, sign_t, "firma", "tab:blue"), (a2, ver_t, "verificación", "tab:orange")):
+        us = [x / 1e3 for x in t]
+        hi = us[len(us) * 99 // 100]                 # recorta el 1 % más lento para que se vea la forma
+        ax.hist([x for x in us if x <= hi], bins=80, color=color, alpha=0.85)
+        med = st.median(us)
+        ax.axvline(med, color="k", ls="--", lw=1, label=f"mediana = {med:.1f} µs")
+        ax.set_title(f"{CURVES[c].name}: tiempo de {op} (n={len(us)}, sin el 1 % más lento)")
+        ax.set_xlabel(f"Tiempo de {op} (µs)")
+        ax.set_ylabel("Número de repeticiones")
+        ax.grid(True)
+        ax.legend()
+    fig.tight_layout()
+    os.makedirs(carpeta, exist_ok=True)
+    f = os.path.join(carpeta, f"hist_{c}.png")
+    fig.savefig(f, dpi=120)
+    plt.close(fig)
+    return f
+
+
 def stats(t):
     n = len(t)
     return dict(med=st.median(t) / 1e3, p5=t[n // 20] / 1e3, p95=t[n * 19 // 20] / 1e3)
@@ -62,14 +91,21 @@ for c in SEL:
     rx.learn_certificate(tx.cert)
     msg = tx.build_message(payload)
     assert rx.verify(msg)
-    S = stats(medir(lambda: tx.build_message(payload), N))
-    V = stats(medir(lambda: rx.verify(msg), N))
+    sign_t = medir(lambda: tx.build_message(payload), N)
+    ver_t = medir(lambda: rx.verify(msg), N)
+    S, V = stats(sign_t), stats(ver_t)
     res[c] = dict(curve=CURVES[c].name, msg_len=len(msg), sign=S, verify=V,
                   sign_ops=1e6 / S["med"], verify_ops=1e6 / V["med"])
     print(f"  [{c:5s}] {CURVES[c].name}  (mensaje firmado: {len(msg)} B)")
-    print(f"    firmar     mediana={S['med']:7.1f} µs   p5={S['p5']:7.1f}   p95={S['p95']:7.1f}   -> {1e6/S['med']:8.0f} op/s")
-    print(f"    verificar  mediana={V['med']:7.1f} µs   p5={V['p5']:7.1f}   p95={V['p95']:7.1f}   -> {1e6/V['med']:8.0f} op/s")
-    print(f"    Verificar cuesta {V['med']/S['med']:.1f}x más que firmar.\n")
+    print(f"    firmar     mediana={S['med']:7.1f} µs   p5={S['p5']:7.1f} µs   p95={S['p95']:7.1f} µs   -> {1e6/S['med']:8.0f} op/s")
+    print(f"    verificar  mediana={V['med']:7.1f} µs   p5={V['p5']:7.1f} µs   p95={V['p95']:7.1f} µs   -> {1e6/V['med']:8.0f} op/s")
+    print(f"    Verificar cuesta {V['med']/S['med']:.1f}x más que firmar.")
+    if "--no-hist" not in sys.argv:
+        try:
+            print("    Histograma:", histograma(c, sign_t, ver_t, HIST_DIR))
+        except ImportError:
+            print("    (matplotlib no instalado: se omite el histograma; pip install -r requirements.txt)")
+    print()
 
 if "p256" in res and "bp256" in res:
     p, b = res["p256"], res["bp256"]
