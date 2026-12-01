@@ -37,4 +37,8 @@ Fecha: 01/12/2026
 Herramienta: Claude Code (Claude Projects), con acceso al repositorio
 Tarea: parametrizar la curva en `src/v2x_common.py`, `sender.py` y `receiver.py`; subir la carga útil sintética a 200 B (tamaño CAM); ampliar `src/bench.py` y `src/test_basic.py` a las dos curvas; comparar con `openssl speed ecdsap256 ecdsabrp256r1`; documentar en `docs/resultados.md` (Test 3).
 Pendiente de verificar: repetir el benchmark en el equipo propio y revisar las hipótesis sobre el tamaño del CAM.
-
+### Certificado completo frente a digest (Test 4)
+Fecha: 01/12/2026
+Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
+Tarea: añadir un certificado sintético (~130 B) y el modo digest/certificado al formato de mensaje (`src/certificados.py`), sus pruebas (`src/test_cert.py`), el benchmark de tamaño, coste de parseo+verificación y carga de canal (`src/bench_cert.py`), y documentar resultados e hipótesis en `docs/resultados.md`.
+Pendiente de revisar las hipótesis de capa física y de reproducir el benchmark en el equipo propio.
