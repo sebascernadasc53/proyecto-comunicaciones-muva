@@ -1,7 +1,11 @@
 # Bitácora de uso IA
-De forma genérica asistencia a la programación
+De forma genérica asistencia a la programación. También se usa para la evaluación del progreso del proyecto.
+Se trabaja principalmente con Claude Code y Copilot de VS Code.
 
-# Casos de uso
+## Claude Code
+Desde el 01/12/2026 se usa Claude Code, donde se configuró un proyecto que tiene acceso al repositorio y en el apartado de configuración tiene el enunciado del proyecto.
+
+## Casos de uso
 
 ### Generar el código del commit `primeros pasos`
 
