@@ -148,7 +148,7 @@ $\mathbb{F}_p$ (sección~\ref{sec:lotes}).
     \begin{center}\texttt{openssl speed -seconds 3 ecdsap256 ecdsabrp256r1}\end{center} y se calcula el cociente entre las
     operaciones por segundo de Python y las de OpenSSL.
     \item Las mediciones principales se hicieron en el equipo propio
-    (\pending{[CPU, sistema operativo, Python]}, \texttt{cryptography} 50.0.2, OpenSSL de línea
+    (Intel Core i7-13700H, \pending{[sistema operativo, versión de Python]}, \texttt{cryptography} 50.0.2, OpenSSL de línea
     de comandos 3.6.1). Como contraste se repitieron en un contenedor en la nube con 4 vCPU
     Intel Xeon y Linux.
     \item Los scripts admiten \texttt{--json=FICHERO} para guardar los resultados junto con

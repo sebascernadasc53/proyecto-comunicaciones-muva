@@ -53,4 +53,4 @@ Pendiente de verificar: repetir `escalabilidad.py` en el equipo propio (las cifr
 Fecha: 02/12/2026
 Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
 Tarea: redactar en `docs/memoria.tex` un borrador de Objetivo, Método, Resultados (Tests 2-4, con las cifras del equipo propio de `docs/resultados.md`), Validación, Conclusiones y Limitaciones, y recompilar `docs/memoria.pdf`.
-Pendiente de verificar: completar los datos personales de la portada y la CPU/sistema operativo/Python del equipo propio (marcados en rojo), y revisar la redacción y que las cifras coinciden con `docs/resultados.md`.
+Pendiente de verificar: completar los datos personales de la portada y el sistema operativo y la versión de Python del equipo propio (CPU: Intel Core i7-13700H) (marcados en rojo), y revisar la redacción y que las cifras coinciden con `docs/resultados.md`.
