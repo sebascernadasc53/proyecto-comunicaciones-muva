@@ -103,10 +103,10 @@ a partir del coste medido de la verificación, y estudia dos formas de aumentar 
 capacidad: repartir la verificación entre varios núcleos y verificar las firmas por lotes.
 El código está en \texttt{src/escalabilidad.py} (mediciones, modelo y figuras),
 \texttt{src/lotes\_ecc.py} (modelo de lotes) y \texttt{src/test\_lotes.py} (pruebas).
-Las cifras son de un contenedor en la nube (4 vCPU Intel Xeon a 2{,}1\,GHz, Python 3.13,
-\texttt{cryptography} 50.0.2 con OpenSSL 4.0.3), donde \texttt{openssl speed ecdsap256}
-da 14\,464 verificaciones/s; el script es reproducible en cualquier equipo con
-\texttt{python src/escalabilidad.py 5000}.
+Las cifras son del equipo propio (20 núcleos lógicos); como contraste se citan las de un
+contenedor en la nube (4 vCPU Intel Xeon a 2{,}1\,GHz, \texttt{cryptography} 50.0.2 con
+OpenSSL 4.0.3, donde \texttt{openssl speed ecdsap256} da 14\,464 verificaciones/s). El
+script es reproducible en cualquier equipo con \texttt{python src/escalabilidad.py 5000}.
 
 \subsection{Hipótesis}
 \begin{enumerate}[label=H\arabic*,leftmargin=*]
@@ -134,21 +134,28 @@ da 14\,464 verificaciones/s; el script es reproducible en cualquier equipo con
 \end{enumerate}
 
 \subsection{Coste de verificación y paralelismo}
-En un núcleo, verificar un mensaje P-256 cuesta 78{,}8\,µs de mediana
-(12\,695 verificaciones/s), de los que solo 2{,}5\,µs (3\,\%) son parseo y hash; el resto
-es la operación de curva elíptica. Brainpool P256r1 cuesta 291{,}2\,µs y validar además el
-certificado en cada mensaje, 192{,}2\,µs.
+En un núcleo del equipo propio, verificar un mensaje P-256 cuesta 102{,}8\,µs de mediana
+(9\,728 verificaciones/s), de los que solo 7{,}5\,µs (7\,\%) son parseo y hash; el resto
+es la operación de curva elíptica. Brainpool P256r1 cuesta 344{,}9\,µs y validar además el
+certificado en cada mensaje, 184{,}4\,µs. La distribución de P-256 es bimodal (p5 de
+74{,}7\,µs, igual a la mediana del Test 3), probablemente porque el sistema mueve el proceso
+entre núcleos de distinta frecuencia; en la nube la mediana es 78{,}8\,µs.
 
 La figura~\ref{fig:paralelo} muestra el rendimiento agregado con varios procesos y hilos.
-Con procesos la verificación escala casi linealmente (4{,}1x con 4 procesos): los mensajes
-son independientes y no comparten estado. Con hilos escala menos (2{,}8x), porque
-\texttt{cryptography} libera el GIL durante la operación de OpenSSL pero el parseo y el
-hash en Python lo retienen.
+Hasta 4 procesos la verificación escala casi linealmente (3{,}4x), porque los mensajes son
+independientes, pero a partir de unos 6 se satura en 50\,000--58\,000 verificaciones/s
+(4--5x; 4{,}75x con 20 procesos) aunque el equipo tenga 20 núcleos lógicos. Las causas
+probables, no aisladas aquí, son que los núcleos lógicos no son equivalentes (SMT y, en
+procesadores híbridos, núcleos de eficiencia), que la frecuencia baja con todos los núcleos
+ocupados y la carga del resto del sistema. Con hilos el comportamiento es igual hasta
+4--6, porque \texttt{cryptography} libera el GIL durante la operación de OpenSSL, pero
+después empeora (1{,}6x con 20 hilos): el parseo y el hash en Python retienen el GIL. En la
+nube, con 4 vCPU, se obtuvo 4{,}1x con 4 procesos y 2{,}8x con 4 hilos.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.72\textwidth]{escalabilidad_paralelo.png}
-    \caption{Verificaciones P-256 por segundo con 1, 2 y 4 procesos o hilos.}
+    \caption{Verificaciones P-256 por segundo con 1 a 20 procesos o hilos (equipo propio).}
     \label{fig:paralelo}
 \end{figure}
 
@@ -190,21 +197,23 @@ dos firmas falsas que se compensan pasarían.
         \toprule
         Tamaño del lote $n$ & 1 & 8 & 16 & 32 & 64 & 256 & 1024 \\
         \midrule
-        $S(n)$, $R$ comprimido & 0,52 & 1,26 & 1,52 & 1,78 & 2,03 & 2,82 & 3,51 \\
-        $S(n)$, $R$ sin comprimir & 0,55 & 1,41 & 1,73 & 2,10 & 2,45 & 3,73 & 5,02 \\
-        Verificaciones/s (1 núcleo) & 6\,754 & 15\,810 & 18\,936 & 22\,050 & 24\,933 & 33\,926 & 41\,286 \\
+        $S(n)$, $R$ comprimido & 0,51 & 1,27 & 1,52 & 1,78 & 2,02 & 2,82 & 3,51 \\
+        $S(n)$, $R$ sin comprimir & 0,53 & 1,42 & 1,74 & 2,10 & 2,46 & 3,72 & 5,02 \\
+        Verificaciones/s (1 núcleo) & 5\,100 & 12\,086 & 14\,238 & 16\,345 & 18\,310 & 24\,251 & 28\,855 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-El lote solo compensa a partir de $n \approx 8$ y con $n = 64$ duplica la capacidad
-(tabla~\ref{tab:lotes} y figura~\ref{fig:lotes}). El orden de magnitud coincide con la
+$S(n)$ es un recuento de operaciones y no depende de la máquina; las verificaciones/s
+aplican $S(n)$ al tiempo medido en el equipo propio. El lote solo compensa a partir de
+$n \approx 8$; con $n = 64$ la parte de curva elíptica va el doble de rápido y la
+verificación completa 1{,}88 veces más (tabla~\ref{tab:lotes} y figura~\ref{fig:lotes}). El orden de magnitud coincide con la
 literatura: Das et al.\ \cite{das2012} obtienen como máximo unas dos veces con emisores
 distintos y más de seis con un único emisor, y Ed25519, diseñado para lotes, logra unas dos
 veces con lotes de 64 \cite{bernstein2011}. Tres factores limitan la ganancia en V2X:
 \begin{itemize}[leftmargin=*]
     \item \textbf{Descompresión de $R$}: una raíz cuadrada en $\mathbb{F}_p$ por firma
-    (unas 270 multiplicaciones). Enviar $R$ sin comprimir daría 2{,}45x con $n = 64$, a
+    (unas 270 multiplicaciones). Enviar $R$ sin comprimir daría 2{,}46x con $n = 64$, a
     cambio de 32\,B más por mensaje.
     \item \textbf{Latencia}: el canal entrega como mucho unos 1\,120 mensajes/s, así que un
     lote de 64 tarda 57\,ms en llenarse. Con un presupuesto de 100\,ms por CAM, $n = 64$ es
@@ -231,17 +240,17 @@ La tabla~\ref{tab:nmax} y la figura~\ref{fig:nmax} aplican el modelo a cada esce
 \begin{table}[H]
     \centering
     \caption{Número máximo de vehículos $N_{\max} = V/f$ y frecuencia máxima con la que se
-    pueden verificar los mensajes de un atasco de 1\,029 vehículos.}
+    pueden verificar los mensajes de un atasco de 1\,029 vehículos (equipo propio).}
     \label{tab:nmax}
     \begin{tabular}{lrrrrr}
         \toprule
         Escenario & $f=1$ & $f=2$ & $f=5$ & $f=10$ & $f_{\max}$ atasco \\
         \midrule
-        P-256, 1 núcleo & 12\,694 & 6\,347 & 2\,538 & 1\,269 & 12,3\,Hz \\
-        P-256, 4 núcleos & 50\,778 & 25\,389 & 10\,155 & 5\,077 & 49,4\,Hz \\
-        P-256, 1 núcleo, lotes de 64 & 24\,933 & 12\,466 & 4\,986 & 2\,493 & 24,2\,Hz \\
-        P-256, cert.\ sin caché, 1 núcleo & 5\,203 & 2\,601 & 1\,040 & 520 & 5,1\,Hz \\
-        Brainpool P256r1, 1 núcleo & 3\,433 & 1\,716 & 686 & 343 & 3,3\,Hz \\
+        P-256, 1 núcleo & 9\,727 & 4\,863 & 1\,945 & 972 & 9,5\,Hz \\
+        P-256, 20 núcleos lógicos (4,75x) & 46\,193 & 23\,096 & 9\,238 & 4\,619 & 44,9\,Hz \\
+        P-256, 1 núcleo, lotes de 64 & 18\,310 & 9\,155 & 3\,662 & 1\,831 & 17,8\,Hz \\
+        P-256, cert.\ sin caché, 1 núcleo & 5\,422 & 2\,711 & 1\,084 & 542 & 5,3\,Hz \\
+        Brainpool P256r1, 1 núcleo & 2\,899 & 1\,449 & 579 & 289 & 2,8\,Hz \\
         \midrule
         Canal ITS-G5, CBR 0,6 & 1\,119 & 560 & 224 & 112 & --- \\
         \bottomrule
@@ -259,18 +268,18 @@ La tabla~\ref{tab:nmax} y la figura~\ref{fig:nmax} aplican el modelo a cada esce
 
 Las conclusiones del modelo son:
 \begin{itemize}[leftmargin=*]
-    \item Con P-256, \textbf{un solo núcleo verifica los mensajes de unos 1\,270 vehículos a
-    10\,Hz}, más de los que caben en la intersección en atasco. Con Brainpool o sin caché de
-    certificados solo atiende 343--520 vehículos a 10\,Hz, y en un atasco harían falta dos o
-    tres núcleos.
+    \item Con P-256, \textbf{un solo núcleo verifica los mensajes de unos 970 vehículos a
+    10\,Hz} (1\,270 en la nube), prácticamente los que caben en la intersección en atasco
+    (llega hasta 9{,}5\,Hz). Con Brainpool o sin caché de certificados solo atiende
+    289--542 vehículos a 10\,Hz, y en un atasco harían falta de dos a cuatro núcleos.
     \item \textbf{El cuello de botella es el canal, no la CPU}: un canal ITS-G5 transporta
     unos 1\,120 mensajes/s con CBR 0{,}6, es decir, 112 vehículos a 10\,Hz. Verificar esa tasa
-    ocupa el 8{,}8\,\% de un núcleo con P-256, el 21{,}5\,\% sin caché y el 32{,}6\,\% con
+    ocupa el 11{,}5\,\% de un núcleo con P-256, el 20{,}6\,\% sin caché y el 38{,}6\,\% con
     Brainpool.
     \item La CPU puede convertirse en el límite con varios canales, con tecnologías radio de
     más capacidad, con procesadores embebidos más lentos o si la CPU se comparte con otras
-    tareas ($\rho < 1$). En ese caso, paralelizar escala casi linealmente y es la opción
-    más sencilla; los lotes añaden como mucho un factor dos, pero exigen enviar $R$, añaden
+    tareas ($\rho < 1$). En ese caso, paralelizar con procesos es la opción más sencilla,
+    aunque en el equipo propio satura en 4--5x; los lotes añaden como mucho un factor dos, pero exigen enviar $R$, añaden
     latencia y son vulnerables a la inyección de firmas inválidas.
 \end{itemize}
 
