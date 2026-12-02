@@ -170,7 +170,7 @@ python src/test_lotes.py
 python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad.json   # ~1 min; --quick para una prueba rápida
 ```
 
-Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `escalabilidad_lotes.png`. Las cifras principales son del **equipo propio** (20 núcleos lógicos, ejecución del 02/12/2026). Como contraste se dan las del contenedor en la nube (4 vCPU Xeon 2,1 GHz, Python 3.13.18, cryptography 50.0.2 con OpenSSL 4.0.3, `openssl speed ecdsap256` = 14 464 verificaciones/s), con los datos completos en `docs/datos/escalabilidad_nube.json`. Los datos de la figura de paralelismo del equipo propio están en `docs/datos/paralelo_equipo_propio.json`.
+Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `escalabilidad_lotes.png`. Las cifras principales son del **equipo propio** (Windows 11, 20 núcleos lógicos, Python 3.13.15, cryptography 50.0.2 con OpenSSL 4.0.3; ejecución del 02/12/2026), con los datos completos en `docs/datos/escalabilidad.json`. Como contraste se dan las del contenedor en la nube (4 vCPU Xeon 2,1 GHz, Python 3.13.18, cryptography 50.0.2 con OpenSSL 4.0.3, `openssl speed ecdsap256` = 14 464 verificaciones/s), con los datos completos en `docs/datos/escalabilidad_nube.json`.
 
 `test_lotes.py` en el equipo propio: 32 firmas válidas aceptadas y 512 alteraciones de un bit rechazadas; lote de 32 aceptado y sus 32 variantes con una firma alterada rechazadas; firmas compensadas aceptadas con z_i = 1 y rechazadas con z_i aleatorios. OK.
 
@@ -187,32 +187,34 @@ Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `es
 
 | Caso | Mediana (µs) | p5 | p95 | Verificaciones/s | Nube: mediana (µs) |
 |---|---:|---:|---:|---:|---:|
-| P-256, digest | 102,8 | 74,7 | 135,1 | 9 728 | 78,8 |
-| · parte que no es ECDSA (parseo + 2 SHA-256) | 7,5 | 7,1 | 7,8 | | 2,5 |
-| Brainpool P256r1, digest | 344,9 | 310,2 | 478,6 | 2 899 | 291,2 |
-| P-256, certificado sin caché | 184,4 | 183,2 | 204,2 | 5 423 | 192,2 |
+| P-256, digest | 75,1 | 74,6 | 92,9 | 13 316 | 78,8 |
+| · parte que no es ECDSA (parseo + 2 SHA-256) | 5,2 | 5,0 | 5,4 | | 2,5 |
+| Brainpool P256r1, digest | 317,4 | 312,4 | 379,6 | 3 151 | 291,2 |
+| P-256, certificado sin caché | 183,5 | 182,5 | 192,2 | 5 450 | 192,2 |
 
+- Las cifras coinciden con el Test 3 en el mismo equipo (P-256 74,9 µs, Brainpool 314,2 µs) y con `openssl speed` (13 588 verificaciones/s de P-256).
 - La parte que no es ECDSA es el 7 % del coste (3 % en la nube): es lo único que los lotes no pueden acelerar.
-- La mediana de P-256 (102,8 µs) es más alta que en el Test 3 (74,9 µs) y el p5 (74,7 µs) coincide con aquella cifra: la distribución es bimodal. Es compatible con que el sistema mueva el proceso entre núcleos de distinto tipo o frecuencia durante la medida. La medida en paralelo con 1 proceso da 12 059 ver/s (83 µs), más cerca del Test 3.
+- Una ejecución anterior en el mismo equipo dio una mediana de P-256 de 102,8 µs con p5 de 74,7 µs (distribución bimodal, probablemente por cambios de núcleo o de frecuencia durante la medida). Se toma como referencia esta ejecución, más limpia.
 
 ### 2. Verificación en paralelo (P-256, 2 s por punto, mediana de 3)
 
 | Procesos / hilos | Procesos (ver/s) | Aceleración | Hilos (ver/s) | Aceleración |
 |---:|---:|---:|---:|---:|
-| 1 | 12 059 | 1,00x | 12 982 | 1,08x |
-| 2 | 26 430 | 2,19x | 25 424 | 2,11x |
-| 4 | 41 251 | 3,42x | 40 170 | 3,33x |
-| 6 | 48 347 | 4,01x | 45 562 | 3,78x |
-| 8 | 50 815 | 4,21x | 35 876 | 2,98x |
-| 12 | 41 811 | 3,47x | 29 092 | 2,41x |
-| 18 | 57 960 | **4,81x** | 36 370 | 3,02x |
-| 20 | 57 265 | 4,75x | 19 256 | 1,60x |
+| 1 | 13 073 | 1,00x | 13 129 | 1,00x |
+| 2 | 25 235 | 1,93x | 25 693 | 1,97x |
+| 4 | 39 406 | 3,01x | 39 957 | 3,06x |
+| 6 | 41 180 | 3,15x | 37 208 | 2,85x |
+| 8 | 49 678 | 3,80x | 35 775 | 2,74x |
+| 12 | 53 660 | 4,10x | 35 857 | 2,74x |
+| 16 | 56 771 | 4,34x | 34 949 | 2,67x |
+| 18 | 44 671 | 3,42x | 29 750 | 2,28x |
+| 20 | 58 583 | **4,48x** | 35 454 | 2,71x |
 
 Contraste en la nube (4 vCPU): 4,13x con 4 procesos y 2,76x con 4 hilos.
 
-- Hasta 4 procesos la escala es casi lineal; a partir de ~6 se satura en torno a **50 000-58 000 ver/s (4-5x)** aunque el equipo tenga 20 núcleos lógicos. Causas probables (no aisladas en esta medida): los núcleos lógicos no son todos iguales (hilos SMT que comparten núcleo físico y, si el procesador es híbrido, núcleos de eficiencia más lentos), la frecuencia baja cuando trabajan todos los núcleos a la vez y el resto del sistema sigue usando CPU. La irregularidad entre 8 y 20 procesos (p. ej. 41 811 con 12) es ruido de esas mismas causas.
-- Con **hilos** escala igual que con procesos hasta 4-6 (`cryptography` libera el GIL durante la operación de OpenSSL), pero a partir de ahí **empeora**: el parseo y el hash en Python retienen el GIL y la contención crece con el número de hilos (1,60x con 20). Para paralelizar la verificación en Python hay que usar procesos.
-- En el modelo, el escenario "20 núcleos" usa la aceleración medida con 20 procesos (4,75x), no 20x.
+- Con 2 procesos la escala es casi lineal (1,93x), pero a partir de 4 crece mucho más despacio y con 20 procesos se queda en **~58 600 ver/s (4,5x)**, aunque el equipo tenga 20 núcleos lógicos. Una ejecución anterior dio una curva parecida (máximo 4,8x con 18 procesos). Causas probables (no aisladas en esta medida): los núcleos lógicos no son todos iguales (hilos SMT que comparten núcleo físico y, si el procesador es híbrido, núcleos de eficiencia más lentos), la frecuencia baja cuando trabajan todos los núcleos a la vez y el resto del sistema sigue usando CPU. Los saltos puntuales (p. ej. 44 671 con 18) son ruido de esas mismas causas.
+- Con **hilos** escala igual que con procesos hasta 4 (`cryptography` libera el GIL durante la operación de OpenSSL), pero a partir de ahí se estanca en ~35 000 ver/s (2,7x): el parseo y el hash en Python retienen el GIL. Para paralelizar la verificación en Python hay que usar procesos.
+- En el modelo, el escenario "20 núcleos" usa la aceleración medida con 20 procesos (4,48x), no 20x.
 
 ### 3. Verificación por lotes
 `cryptography` (y la API de OpenSSL) **no implementan verificación por lotes de ECDSA**, así que se ha modelado. `src/lotes_ecc.py` implementa en Python puro sobre P-256, contando las multiplicaciones en F_p:
@@ -224,33 +226,33 @@ La aceleración S(n) es un recuento de operaciones y no depende de la máquina (
 
 | Tamaño del lote n | 1 | 8 | 16 | 32 | **64** | 128 | 256 | 1024 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Aceleración ECDSA, R comprimido | 0,51 | 1,27 | 1,52 | 1,78 | **2,02** | 2,57 | 2,82 | 3,51 |
-| Aceleración ECDSA, R sin comprimir | 0,53 | 1,42 | 1,74 | 2,10 | 2,46 | 3,29 | 3,72 | 5,02 |
-| 10 mensajes por emisor (R comprimido) | 0,53 | 1,27 | 1,52 | 2,11 | 2,87 | 3,52 | 4,53 | |
-| Verificaciones/s en 1 núcleo, equipo propio | 5 100 | 12 086 | 14 238 | 16 345 | **18 310** | 22 410 | 24 251 | 28 855 |
+| Aceleración ECDSA, R comprimido | 0,52 | 1,26 | 1,51 | 1,78 | **2,03** | 2,57 | 2,83 | 3,51 |
+| Aceleración ECDSA, R sin comprimir | 0,55 | 1,41 | 1,74 | 2,10 | 2,46 | 3,30 | 3,73 | 5,02 |
+| 10 mensajes por emisor (R comprimido) | 0,52 | 1,26 | 1,51 | 2,11 | 2,87 | 3,52 | 4,53 | |
+| Verificaciones/s en 1 núcleo, equipo propio | 7 181 | 16 535 | 19 425 | 22 454 | **25 216** | 30 843 | 33 426 | 39 831 |
 | Verificaciones/s en 1 núcleo, nube | 6 754 | 15 810 | 18 936 | 22 050 | 24 933 | 31 064 | 33 926 | 41 286 |
 
-- El lote solo compensa a partir de **n ≈ 8**. Con n = 64 la parte ECDSA va 2,0x más rápida y la verificación completa **1,88x** en el equipo propio (1,96x en la nube: allí el parseo pesa menos). Está en línea con la literatura: Das, Karati et al. (2012) obtienen como máximo ~1,7-2x con firmas de emisores distintos (lotes de hasta 8, solo con r) y más de 6x si todas son del mismo emisor. Ed25519, diseñado para lotes, logra ~2x con lotes de 64 (Bernstein et al., 2011).
+- El lote solo compensa a partir de **n ≈ 8**. Con n = 64 la parte ECDSA va 2,0x más rápida y la verificación completa **1,89x** en el equipo propio (1,96x en la nube: allí el parseo pesa menos). Está en línea con la literatura: Das, Karati et al. (2012) obtienen como máximo ~1,7-2x con firmas de emisores distintos (lotes de hasta 8, solo con r) y más de 6x si todas son del mismo emisor. Ed25519, diseñado para lotes, logra ~2x con lotes de 64 (Bernstein et al., 2011).
 - La **descompresión de R** (una raíz cuadrada en F_p, ~270 multiplicaciones por firma) se come buena parte de la ganancia: enviar R sin comprimir (+32 B por mensaje) daría 2,46x con n = 64, a cambio de más ocupación del canal.
-- **Latencia**: el canal entrega como mucho ~1 120 mensajes/s (CBR 0,6), así que un lote de 64 tarda 57 ms en llenarse (+3,5 ms de cálculo). Con un presupuesto de 100 ms por CAM, n = 64 es el mayor lote razonable.
+- **Latencia**: el canal entrega como mucho ~1 120 mensajes/s (CBR 0,6), así que un lote de 64 tarda 57 ms en llenarse (+2,5 ms de cálculo). Con un presupuesto de 100 ms por CAM, n = 64 es el mayor lote razonable.
 - **Firmas inválidas**: si el lote falla hay que encontrar las culpables (búsqueda binaria). Con n = 64 el lote deja de compensar con solo **~0,7 % de mensajes inválidos**, y con un 10 % cuesta 3,6x más que verificar uno a uno. Un atacante que inyecte firmas falsas anula la ventaja: hace falta volver a la verificación individual cuando sube la tasa de fallos.
 
 ### 4. Número máximo de vehículos (equipo propio)
 
 | Escenario | V (ver/s) | f = 1 | f = 2 | f = 5 | f = 10 | f máx. en atasco (1 029 veh.) |
 |---|---:|---:|---:|---:|---:|---:|
-| P-256, 1 núcleo | 9 728 | 9 727 | 4 863 | 1 945 | **972** | 9,5 Hz |
-| P-256, 20 núcleos lógicos (4,75x medido) | 46 193 | 46 193 | 23 096 | 9 238 | 4 619 | 44,9 Hz |
-| P-256, 1 núcleo + lotes de 64 (modelo) | 18 310 | 18 310 | 9 155 | 3 662 | 1 831 | 17,8 Hz |
-| P-256, certificado sin caché, 1 núcleo | 5 423 | 5 422 | 2 711 | 1 084 | 542 | 5,3 Hz |
-| Brainpool P256r1, 1 núcleo | 2 899 | 2 899 | 1 449 | 579 | **289** | 2,8 Hz |
+| P-256, 1 núcleo | 13 316 | 13 315 | 6 657 | 2 663 | **1 331** | 12,9 Hz |
+| P-256, 20 núcleos lógicos (4,48x medido) | 59 669 | 59 669 | 29 834 | 11 933 | 5 966 | 58,0 Hz |
+| P-256, 1 núcleo + lotes de 64 (modelo) | 25 216 | 25 216 | 12 608 | 5 043 | 2 521 | 24,5 Hz |
+| P-256, certificado sin caché, 1 núcleo | 5 450 | 5 449 | 2 724 | 1 089 | 544 | 5,3 Hz |
+| Brainpool P256r1, 1 núcleo | 3 151 | 3 150 | 1 575 | 630 | **315** | 3,1 Hz |
 | *Canal ITS-G5, CBR 0,6 (digest)* | | *1 119* | *560* | *224* | *112* | |
 
-Ocupación de un núcleo para verificar todo lo que puede entregar un canal (1 119 mensajes/s con CBR 0,6; 1 866 saturado): P-256 **11,5 %** (19,2 % saturado), certificado sin caché 20,6 % (34,4 %), Brainpool **38,6 %** (64,3 %), P-256 con lotes 6,1 % (10,2 %).
+Ocupación de un núcleo para verificar todo lo que puede entregar un canal (1 119 mensajes/s con CBR 0,6; 1 866 saturado): P-256 **8,4 %** (14,0 % saturado), certificado sin caché 20,5 % (34,2 %), Brainpool **35,5 %** (59,2 %), P-256 con lotes 4,4 % (7,4 %).
 
 En la nube (4 vCPU) un núcleo con P-256 da 12 695 ver/s (1 269 vehículos a 10 Hz), Brainpool 3 434 (343) y 4 núcleos 50 778 (5 077).
 
 Conclusiones:
-- **Con P-256, un núcleo verifica los mensajes de ~970 vehículos a 10 Hz** (1 270 en la nube), casi los que caben físicamente en una intersección en atasco (~1 030 en 300 m): un solo núcleo llega justo a 10 Hz (hasta 9,5 Hz). Con Brainpool o sin caché de certificados, un núcleo solo atiende 289-542 vehículos a 10 Hz: en un atasco harían falta 2-4 núcleos.
-- **El límite real es el canal**: un canal ITS-G5 solo transporta ~1 120 mensajes/s con CBR 0,6 (~1 870 saturado), es decir, 112 vehículos a 10 Hz. Verificar esa tasa ocupa el 11,5 % de un núcleo con P-256, el 20,6 % sin caché y el 38,6 % con Brainpool. DCC reduce f mucho antes de que la CPU sea el cuello de botella.
-- La CPU puede pasar a ser el límite con varios canales, C-V2X (más capacidad radio), hardware embebido más lento que estos equipos (una OBU con un procesador ARM de bajo consumo puede ser varias veces más lenta; no se ha medido) o si la CPU es compartida con otras tareas (ρ < 1). Para esos casos, **paralelizar con procesos** es la opción sencilla, aunque en el equipo propio satura en ~4-5x; los **lotes** dan ~1,9x adicionales en el mejor caso, pero exigen enviar R comprimido, añaden latencia y son frágiles ante firmas inválidas. Otras opciones, no evaluadas aquí, son un acelerador criptográfico hardware y la verificación bajo demanda (verificar solo los mensajes que la aplicación va a usar).
+- **Con P-256, un núcleo verifica los mensajes de ~1 330 vehículos a 10 Hz** (1 270 en la nube), más que los que caben físicamente en una intersección en atasco (~1 030 en 300 m). Con Brainpool o sin caché de certificados, un núcleo solo atiende 315-544 vehículos a 10 Hz: en un atasco harían falta 2-4 núcleos.
+- **El límite real es el canal**: un canal ITS-G5 solo transporta ~1 120 mensajes/s con CBR 0,6 (~1 870 saturado), es decir, 112 vehículos a 10 Hz. Verificar esa tasa ocupa el 8,4 % de un núcleo con P-256, el 20,5 % sin caché y el 35,5 % con Brainpool. DCC reduce f mucho antes de que la CPU sea el cuello de botella.
+- La CPU puede pasar a ser el límite con varios canales, C-V2X (más capacidad radio), hardware embebido más lento que estos equipos (una OBU con un procesador ARM de bajo consumo puede ser varias veces más lenta; no se ha medido) o si la CPU es compartida con otras tareas (ρ < 1). Para esos casos, **paralelizar con procesos** es la opción sencilla, aunque en el equipo propio satura en ~4,5x; los **lotes** dan ~1,9x adicionales en el mejor caso, pero exigen enviar R comprimido, añaden latencia y son frágiles ante firmas inválidas. Otras opciones, no evaluadas aquí, son un acelerador criptográfico hardware y la verificación bajo demanda (verificar solo los mensajes que la aplicación va a usar).
