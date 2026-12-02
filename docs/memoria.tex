@@ -2,8 +2,8 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish,es-nodecimaldot]{babel}
-\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[spanish,es-nodecimaldot,es-tabla]{babel}
+\usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
 \usepackage{xcolor}
 \usepackage{hyperref}
 \usepackage{enumitem}
@@ -12,17 +12,28 @@
 \usepackage{booktabs}
 \usepackage{amsmath,amssymb}
 \usepackage{float}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{fancyhdr}
 \graphicspath{{figuras/}}
 
 \sectionfont{\color{blue}}
 \newcommand{\pending}[1]{\textcolor{red!75!black}{#1}}
+\newcommand{\todo}[1]{\pending{\textbf{TODO:} #1}}
+
+% Borrador: aviso en la cabecera de todas las páginas
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\pending{\textsc{Borrador}}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\pending{\textsc{Borrador}}}\fancyfoot[C]{\thepage}}
 
 \hypersetup{
     colorlinks=true,
     linkcolor=black,
     urlcolor=blue,
     citecolor=black,
-    pdftitle={Firma y verificación de mensajes V2X},
+    pdftitle={Firma y verificación de mensajes V2X (borrador)},
     pdfauthor={}
 }
 
@@ -44,6 +55,8 @@
     {\huge\bfseries Firma y verificación de mensajes V2X\par}
     \vspace{0.5cm}
     {\Large IEEE 1609.2 / ETSI TS 103 097\par}
+    \vspace{1cm}
+    {\Large\bfseries\pending{BORRADOR}\par}
     \vfill
     {\large
     \pending{[Nombre(s) de los autores]}\par
@@ -56,6 +69,9 @@
 
 \pagenumbering{arabic}
 \tableofcontents
+
+\bigskip
+\noindent\todo{Resumir el documento.}
 \clearpage
 
 \section{Objetivo}
@@ -203,6 +219,8 @@ en la nube, están en \texttt{docs/resultados.md}.
     Izquierda: NIST P-256. Derecha: Brainpool P256r1.}
     \label{fig:hist}
 \end{figure}
+
+\noindent\todo{Rediseñar la figura~\ref{fig:hist}.}
 
 \subsection{Certificado completo frente a \textit{digest}}
 
