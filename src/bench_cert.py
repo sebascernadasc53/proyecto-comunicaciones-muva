@@ -7,7 +7,7 @@ vehículos que caben por canal y por CPU con 1 y 10 mensajes por segundo.
 Uso:  python src/bench_cert.py [N] [--payload=200]
 Las hipótesis del modelo están en las constantes de abajo y en docs/resultados.md.
 """
-import math, platform, statistics as st, sys, time
+import platform, statistics as st, sys, time
 import cryptography
 from certificados import *
 
@@ -16,21 +16,9 @@ N = int(_nums[0]) if _nums else 5000
 WARMUP = 200
 PAYLOAD_LEN = int(next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--payload=")), 200))
 
-# --- Hipótesis de capa física / MAC (ITS-G5, IEEE 802.11p, canal de 10 MHz) --------------------
-RATE_MBPS = 6               # tasa por defecto del canal de control (QPSK 1/2)
-T_PREAMBLE_US = 32 + 8      # preámbulo OFDM + campo SIGNAL
-T_SYMBOL_US = 8             # símbolo OFDM a 10 MHz
-NDBPS = RATE_MBPS * T_SYMBOL_US   # bits de datos por símbolo (48 a 6 Mb/s)
-# Cabeceras que no modela el mensaje seguro (bytes): MAC 802.11 (24) + LLC/SNAP (8) + FCS (4)
-# + GeoNetworking básica (4) + común (8) + SHB (28) + BTP-B (4)
-LOWER_LAYERS = 24 + 8 + 4 + 4 + 8 + 28 + 4
-CBR_LIMIT = 0.6             # referencia de canal "cargado" (DCC pasa a restrictivo hacia 0,6)
+# Hipótesis de capa física / MAC: ver canal.py (compartidas con escalabilidad.py)
+from canal import RATE_MBPS, LOWER_LAYERS, CBR_LIMIT, airtime_us
 RATES_HZ = (1, 10)
-
-
-def airtime_us(frame_bytes: int) -> float:
-    bits = 16 + 8 * frame_bytes + 6        # SERVICE + PSDU + tail
-    return T_PREAMBLE_US + T_SYMBOL_US * math.ceil(bits / NDBPS)
 
 
 def medir(fn, n=N, setup=None):

@@ -8,6 +8,11 @@
 \usepackage{hyperref}
 \usepackage{enumitem}
 \usepackage{sectsty}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\graphicspath{{figuras/}}
 
 \sectionfont{\color{blue}}
 \newcommand{\pending}[1]{\textcolor{red!75!black}{#1}}
@@ -90,6 +95,197 @@ versión final:}
     \item \pending{Resultados adicionales, unidades y condiciones de medida.}
 \end{itemize}
 
+\section{Modelo de escalabilidad y verificación por lotes}
+\label{sec:escalabilidad}
+
+Esta sección estima cuántos vehículos puede atender un receptor en una intersección densa
+a partir del coste medido de la verificación, y estudia dos formas de aumentar esa
+capacidad: repartir la verificación entre varios núcleos y verificar las firmas por lotes.
+El código está en \texttt{src/escalabilidad.py} (mediciones, modelo y figuras),
+\texttt{src/lotes\_ecc.py} (modelo de lotes) y \texttt{src/test\_lotes.py} (pruebas).
+Las cifras son del equipo propio (portátil con Intel Core i7-13700H, Windows 11, Python 3.13.15,
+\texttt{cryptography} 50.0.2); como contraste se citan las de un
+contenedor en la nube (4 vCPU Intel Xeon a 2{,}1\,GHz, \texttt{cryptography} 50.0.2 con
+OpenSSL 4.0.3, donde \texttt{openssl speed ecdsap256} da 14\,464 verificaciones/s). El
+script es reproducible en cualquier equipo con \texttt{python src/escalabilidad.py 5000}.
+
+\subsection{Hipótesis}
+\begin{enumerate}[label=H\arabic*,leftmargin=*]
+    \item \textbf{Intersección densa.} Todos los vehículos están en alcance y se oyen entre
+    sí; cada uno emite $f$ CAM por segundo, $1 \le f \le 10$ \cite{etsi302637}, y el
+    receptor verifica todos los mensajes que recibe (sin verificación bajo demanda).
+    \item \textbf{Capacidad.} $V$ es el número de verificaciones por segundo que hace el
+    receptor, calculado con la mediana del coste por verificación y una fracción $\rho = 1$
+    de CPU dedicada a seguridad. El número máximo de vehículos es
+    \begin{equation}
+        N_{\max}(f) = \left\lfloor \frac{\rho\, V}{f} \right\rfloor .
+    \end{equation}
+    \item \textbf{Certificados.} Caso normal: mensaje con \textit{digest} y certificado del
+    emisor en caché. Peor caso: certificado completo validado en cada mensaje.
+    No se cuentan la firma propia ($\le 10$/s) ni el resto de la pila.
+    \item \textbf{Paralelismo.} Los mensajes son independientes y se reparten entre $K$
+    procesos sin coste de reparto: $V(K) = V(1)\cdot A(K)$, con $A(K)\le K$ la
+    aceleración medida.
+    \item \textbf{Lotes.} Modelo, no medida (sección~\ref{sec:lotes}).
+    \item \textbf{Canal.} Un canal ITS-G5 de 10\,MHz a 6\,Mb/s, con CBR de referencia
+    0{,}6 y mensajes con \textit{digest} de 288\,B (536\,µs en el aire).
+    \item \textbf{Ocupación física.} Cuatro accesos con dos sentidos y tres carriles en un
+    radio de 300\,m: con un vehículo cada 7\,m (atasco) hay unos 1\,029 vehículos; con uno
+    cada 20\,m (tráfico denso en movimiento), unos 360.
+\end{enumerate}
+
+\subsection{Coste de verificación y paralelismo}
+En un núcleo del equipo propio, verificar un mensaje P-256 cuesta 75{,}1\,µs de mediana
+(13\,316 verificaciones/s, en línea con la sección~\ref{sec:resultados} y con
+\texttt{openssl speed}), de los que solo 5{,}2\,µs (7\,\%) son parseo y hash; el resto es la
+operación de curva elíptica. Brainpool P256r1 cuesta 317{,}4\,µs y validar además el
+certificado en cada mensaje, 183{,}5\,µs. En la nube, P-256 cuesta 78{,}8\,µs.
+
+La figura~\ref{fig:paralelo} muestra el rendimiento agregado con varios procesos y hilos.
+Con 2 procesos la verificación escala casi linealmente (1{,}93x), porque los mensajes son
+independientes, pero a partir de 4 crece mucho más despacio y con 20 procesos se queda en
+unas 58\,600 verificaciones/s (4{,}48x), aunque el equipo tenga 20 núcleos lógicos. Es coherente con la arquitectura del i7-13700H
+\cite{intel13700h}, aunque no se ha aislado cada efecto: solo tiene 6 núcleos de
+rendimiento físicos (hasta 5{,}0\,GHz), cuyos 12 hilos Hyper-Threading comparten unidades de
+ejecución, más 8 núcleos de eficiencia (hasta 3{,}7\,GHz y con menos rendimiento por ciclo);
+además, como procesador de portátil (45\,W de potencia base), baja la frecuencia de cada
+núcleo cuando todos están ocupados, y el resto del sistema sigue usando CPU. Con hilos el comportamiento es igual hasta
+4, porque \texttt{cryptography} libera el GIL durante la operación de OpenSSL, pero
+después se estanca en unas 35\,000 verificaciones/s (2{,}7x): el parseo y el hash en
+Python retienen el GIL. En la
+nube, con 4 vCPU, se obtuvo 4{,}1x con 4 procesos y 2{,}8x con 4 hilos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{escalabilidad_paralelo.png}
+    \caption{Verificaciones P-256 por segundo con 1 a 20 procesos o hilos (equipo propio).}
+    \label{fig:paralelo}
+\end{figure}
+
+\subsection{Verificación por lotes}
+\label{sec:lotes}
+La verificación por lotes comprueba $n$ firmas con una sola ecuación, más barata que $n$
+verificaciones. Ni \texttt{cryptography} ni OpenSSL la ofrecen para ECDSA, por lo que se ha
+modelado contando operaciones. ECDSA estándar solo transmite $r = x(R)$, y sin el punto
+$R$ completo las firmas no se pueden combinar directamente \cite{das2012}. Con la variante
+ECDSA* \cite{antipa2005}, en la que el receptor conoce $R_i$, y el test de exponentes
+pequeños \cite{bellare1998}, el lote es válido si
+\begin{equation}
+    \Big(\sum_i z_i e_i w_i\Big) G + \sum_i (z_i r_i w_i)\, Q_i - \sum_i z_i R_i = \mathcal{O},
+    \qquad w_i = s_i^{-1} \bmod n,
+\end{equation}
+con $z_1 = 1$ y $z_i$ aleatorios de 128 bits, de modo que un lote con alguna firma falsa
+se acepta con probabilidad $\le 2^{-128}$. IEEE 1609.2 permite enviar $R$ en forma
+comprimida, porque el campo \texttt{rSig} de la firma es un \texttt{EccP256CurvePoint}
+que admite \texttt{compressed-y-0/1} \cite{ieee1609}.
+
+\texttt{lotes\_ecc.py} implementa sobre P-256, contando multiplicaciones en $\mathbb{F}_p$:
+la verificación individual con la estrategia de OpenSSL (tabla precalculada para
+$u_1 G$ y ventana con signo de 5 bits para $u_2 Q$), que cuesta unas 3\,390
+multiplicaciones, y la verificación por lotes con la suma multiescalar de Pippenger
+\cite{pippenger1980}. La aceleración teórica $S(n) = n\,M_{\text{ind}}/M_{\text{lote}}(n)$
+se aplica solo a la parte de curva elíptica del tiempo medido (ley de Amdahl):
+\begin{equation}
+    t(n) = t_{\text{resto}} + \frac{t_{\text{ECDSA}}}{S(n)} .
+\end{equation}
+Las pruebas comprueban con firmas reales de \texttt{cryptography} que un lote válido se
+acepta, que una sola firma alterada en un bit lo invalida y que, sin los $z_i$ aleatorios,
+dos firmas falsas que se compensan pasarían.
+
+\begin{table}[H]
+    \centering
+    \caption{Aceleración teórica de la verificación por lotes (P-256, emisores distintos).}
+    \label{tab:lotes}
+    \begin{tabular}{lrrrrrrr}
+        \toprule
+        Tamaño del lote $n$ & 1 & 8 & 16 & 32 & 64 & 256 & 1024 \\
+        \midrule
+        $S(n)$, $R$ comprimido & 0,52 & 1,26 & 1,51 & 1,78 & 2,03 & 2,83 & 3,51 \\
+        $S(n)$, $R$ sin comprimir & 0,55 & 1,41 & 1,74 & 2,10 & 2,46 & 3,73 & 5,02 \\
+        Verificaciones/s (1 núcleo) & 7\,181 & 16\,535 & 19\,425 & 22\,454 & 25\,216 & 33\,426 & 39\,831 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+$S(n)$ es un recuento de operaciones y no depende de la máquina; las verificaciones/s
+aplican $S(n)$ al tiempo medido en el equipo propio. El lote solo compensa a partir de
+$n \approx 8$; con $n = 64$ la parte de curva elíptica va el doble de rápido y la
+verificación completa 1{,}89 veces más (tabla~\ref{tab:lotes} y figura~\ref{fig:lotes}). El orden de magnitud coincide con la
+literatura: Das et al.\ \cite{das2012} obtienen como máximo unas dos veces con emisores
+distintos y más de seis con un único emisor, y Ed25519, diseñado para lotes, logra unas dos
+veces con lotes de 64 \cite{bernstein2011}. Tres factores limitan la ganancia en V2X:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Descompresión de $R$}: una raíz cuadrada en $\mathbb{F}_p$ por firma
+    (unas 270 multiplicaciones). Enviar $R$ sin comprimir daría 2{,}46x con $n = 64$, a
+    cambio de 32\,B más por mensaje.
+    \item \textbf{Latencia}: el canal entrega como mucho unos 1\,120 mensajes/s, así que un
+    lote de 64 tarda 57\,ms en llenarse. Con un presupuesto de 100\,ms por CAM, $n = 64$ es
+    el mayor lote razonable.
+    \item \textbf{Firmas inválidas}: si el lote falla hay que localizar las firmas erróneas,
+    por ejemplo partiéndolo en mitades. Con $n = 64$ el lote deja de compensar con solo un
+    0{,}7\,\% de mensajes inválidos, y con un 10\,\% cuesta 3{,}6 veces más que verificar uno a
+    uno (figura~\ref{fig:lotes}, derecha). Un atacante que inyecte firmas falsas anula la
+    ventaja.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{escalabilidad_lotes.png}
+    \caption{Izquierda: aceleración de la verificación por lotes según el tamaño del lote
+    (modelo) y valores de la literatura. Derecha: coste por firma de un lote de 64 cuando
+    una fracción de las firmas es inválida.}
+    \label{fig:lotes}
+\end{figure}
+
+\subsection{Número máximo de vehículos}
+La tabla~\ref{tab:nmax} y la figura~\ref{fig:nmax} aplican el modelo a cada escenario.
+
+\begin{table}[H]
+    \centering
+    \caption{Número máximo de vehículos $N_{\max} = V/f$ y frecuencia máxima con la que se
+    pueden verificar los mensajes de un atasco de 1\,029 vehículos (equipo propio).}
+    \label{tab:nmax}
+    \begin{tabular}{lrrrrr}
+        \toprule
+        Escenario & $f=1$ & $f=2$ & $f=5$ & $f=10$ & $f_{\max}$ atasco \\
+        \midrule
+        P-256, 1 núcleo & 13\,315 & 6\,657 & 2\,663 & 1\,331 & 12,9\,Hz \\
+        P-256, 20 núcleos lógicos (4,48x) & 59\,669 & 29\,834 & 11\,933 & 5\,966 & 58,0\,Hz \\
+        P-256, 1 núcleo, lotes de 64 & 25\,216 & 12\,608 & 5\,043 & 2\,521 & 24,5\,Hz \\
+        P-256, cert.\ sin caché, 1 núcleo & 5\,449 & 2\,724 & 1\,089 & 544 & 5,3\,Hz \\
+        Brainpool P256r1, 1 núcleo & 3\,150 & 1\,575 & 630 & 315 & 3,1\,Hz \\
+        \midrule
+        Canal ITS-G5, CBR 0,6 & 1\,119 & 560 & 224 & 112 & --- \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{escalabilidad_nmax.png}
+    \caption{Número máximo de vehículos cuyos mensajes se pueden verificar frente a la
+    frecuencia de emisión, comparado con la capacidad del canal y con los vehículos que
+    caben en la intersección.}
+    \label{fig:nmax}
+\end{figure}
+
+Las conclusiones del modelo son:
+\begin{itemize}[leftmargin=*]
+    \item Con P-256, \textbf{un solo núcleo verifica los mensajes de unos 1\,330 vehículos a
+    10\,Hz} (1\,270 en la nube), más de los que caben en la intersección en atasco. Con
+    Brainpool o sin caché de certificados solo atiende 315--544 vehículos a 10\,Hz, y en un
+    atasco harían falta de dos a cuatro núcleos.
+    \item \textbf{El cuello de botella es el canal, no la CPU}: un canal ITS-G5 transporta
+    unos 1\,120 mensajes/s con CBR 0{,}6, es decir, 112 vehículos a 10\,Hz. Verificar esa tasa
+    ocupa el 8{,}4\,\% de un núcleo con P-256, el 20{,}5\,\% sin caché y el 35{,}5\,\% con
+    Brainpool.
+    \item La CPU puede convertirse en el límite con varios canales, con tecnologías radio de
+    más capacidad, con procesadores embebidos más lentos o si la CPU se comparte con otras
+    tareas ($\rho < 1$). En ese caso, paralelizar con procesos es la opción más sencilla,
+    aunque en el equipo propio satura en torno a 4{,}5x; los lotes añaden como mucho un factor dos, pero exigen enviar $R$, añaden
+    latencia y son vulnerables a la inyección de firmas inválidas.
+\end{itemize}
+
 \section{Validación}
 \label{sec:validacion}
 
@@ -124,7 +320,7 @@ tenerse en cuenta al interpretar los resultados.}
 \end{itemize}
 
 \clearpage
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 
 \bibitem{hasan2020}
 M. Hasan, S. Mohan, T. Shimizu y H. Lu,
@@ -141,6 +337,44 @@ Services for Application and Management Messages}, IEEE Std 1609.2-2022,
 \bibitem{etsi103097}
 ETSI, \textit{ETSI TS 103 097 V2.2.1}, 2026.
 \url{https://www.etsi.org/deliver/etsi_ts/103000_103099/103097/02.02.01_60/ts_103097v020201p.pdf}
+
+\bibitem{etsi302637}
+ETSI, \textit{EN 302 637-2: Intelligent Transport Systems (ITS); Vehicular
+Communications; Basic Set of Applications; Part 2: Specification of Cooperative
+Awareness Basic Service}.
+
+\bibitem{bellare1998}
+M. Bellare, J. A. Garay y T. Rabin,
+``Fast batch verification for modular exponentiation and digital signatures,''
+en \textit{Advances in Cryptology -- EUROCRYPT '98}, LNCS 1403, Springer, 1998,
+pp. 236--250. \url{https://doi.org/10.1007/BFb0054130}
+
+\bibitem{antipa2005}
+A. Antipa, D. Brown, R. Gallant, R. Lambert, R. Struik y S. Vanstone,
+``Accelerated verification of ECDSA signatures,''
+en \textit{Selected Areas in Cryptography -- SAC 2005}, LNCS 3897, Springer, 2006.
+\url{https://doi.org/10.1007/11693383_21}
+
+\bibitem{das2012}
+A. Das, S. Karati, D. Roychowdhury, B. Bellur, D. Bhattacharya y A. Iyer,
+``Batch verification of ECDSA signatures,''
+en \textit{Progress in Cryptology -- AFRICACRYPT 2012}, LNCS 7374, Springer, 2012.
+\url{https://doi.org/10.1007/978-3-642-31410-0_1}
+
+\bibitem{bernstein2011}
+D. J. Bernstein, N. Duif, T. Lange, P. Schwabe y B.-Y. Yang,
+``High-speed high-security signatures,''
+en \textit{Cryptographic Hardware and Embedded Systems -- CHES 2011}, LNCS 6917,
+Springer, 2011. \url{https://doi.org/10.1007/978-3-642-23951-9_9}
+
+\bibitem{intel13700h}
+Intel, \textit{Intel Core i7-13700H Processor -- Product Specifications}.
+\url{https://www.intel.com/content/www/us/en/products/sku/232128/intel-core-i713700h-processor-24m-cache-up-to-5-00-ghz/specifications.html}
+
+\bibitem{pippenger1980}
+N. Pippenger, ``On the evaluation of powers and monomials,''
+\textit{SIAM Journal on Computing}, vol. 9, n.º 2, pp. 230--250, 1980.
+\url{https://doi.org/10.1137/0209022}
 
 \end{thebibliography}
 

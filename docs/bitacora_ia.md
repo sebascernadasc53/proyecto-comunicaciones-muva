@@ -42,3 +42,10 @@ Fecha: 01/12/2026
 Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
 Tarea: añadir un certificado sintético (~130 B) y el modo digest/certificado al formato de mensaje (`src/certificados.py`), sus pruebas (`src/test_cert.py`), el benchmark de tamaño, coste de parseo+verificación y carga de canal (`src/bench_cert.py`), y documentar resultados e hipótesis en `docs/resultados.md`.
 Pendiente de revisar las hipótesis de capa física y de reproducir el benchmark en el equipo propio.
+
+### Modelo de escalabilidad y verificación por lotes (Test 5)
+Fecha: 01/12/2026
+Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
+Tarea: modelo de escalabilidad (`src/escalabilidad.py`) a partir de las verificaciones/s medidas, para 1-10 mensajes/s por vehículo, con hipótesis explícitas; medida de la verificación en paralelo con procesos e hilos; modelo de verificación por lotes ECDSA con recuento de operaciones en P-256 (`src/lotes_ecc.py`) y sus pruebas (`src/test_lotes.py`); hipótesis de canal movidas a `src/canal.py`; figuras, Test 5 en `docs/resultados.md` y sección 4 de `docs/memoria.tex` con bibliografía.
+El 02/12/2026 se repitió `escalabilidad.py` en el equipo propio y se actualizaron Test 5 y la memoria con esas cifras (las de la nube quedan como contraste).
+Pendiente de verificar: revisar la bibliografía añadida (páginas de los artículos de congresos sin comprobar).
