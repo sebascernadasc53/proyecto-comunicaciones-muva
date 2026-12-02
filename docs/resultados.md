@@ -170,7 +170,7 @@ python src/test_lotes.py
 python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad.json   # ~1 min; --quick para una prueba rápida
 ```
 
-Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `escalabilidad_lotes.png`. Las cifras principales son del **equipo propio** (Windows 11, 20 núcleos lógicos, Python 3.13.15, cryptography 50.0.2 con OpenSSL 4.0.3; ejecución del 02/12/2026), con los datos completos en `docs/datos/escalabilidad.json`. Como contraste se dan las del contenedor en la nube (4 vCPU Xeon 2,1 GHz, Python 3.13.18, cryptography 50.0.2 con OpenSSL 4.0.3, `openssl speed ecdsap256` = 14 464 verificaciones/s), con los datos completos en `docs/datos/escalabilidad_nube.json`.
+Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `escalabilidad_lotes.png`. Las cifras principales son del **equipo propio** (portátil con Intel Core i7-13700H: 6 núcleos de rendimiento con Hyper-Threading + 8 de eficiencia = 20 hilos; Windows 11, Python 3.13.15, cryptography 50.0.2 con OpenSSL 4.0.3; ejecución del 02/12/2026), con los datos completos en `docs/datos/escalabilidad.json`. Como contraste se dan las del contenedor en la nube (4 vCPU Xeon 2,1 GHz, Python 3.13.18, cryptography 50.0.2 con OpenSSL 4.0.3, `openssl speed ecdsap256` = 14 464 verificaciones/s), con los datos completos en `docs/datos/escalabilidad_nube.json`.
 
 `test_lotes.py` en el equipo propio: 32 firmas válidas aceptadas y 512 alteraciones de un bit rechazadas; lote de 32 aceptado y sus 32 variantes con una firma alterada rechazadas; firmas compensadas aceptadas con z_i = 1 y rechazadas con z_i aleatorios. OK.
 
@@ -212,7 +212,11 @@ Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `es
 
 Contraste en la nube (4 vCPU): 4,13x con 4 procesos y 2,76x con 4 hilos.
 
-- Con 2 procesos la escala es casi lineal (1,93x), pero a partir de 4 crece mucho más despacio y con 20 procesos se queda en **~58 600 ver/s (4,5x)**, aunque el equipo tenga 20 núcleos lógicos. Una ejecución anterior dio una curva parecida (máximo 4,8x con 18 procesos). Causas probables (no aisladas en esta medida): los núcleos lógicos no son todos iguales (hilos SMT que comparten núcleo físico y, si el procesador es híbrido, núcleos de eficiencia más lentos), la frecuencia baja cuando trabajan todos los núcleos a la vez y el resto del sistema sigue usando CPU. Los saltos puntuales (p. ej. 44 671 con 18) son ruido de esas mismas causas.
+- Con 2 procesos la escala es casi lineal (1,93x), pero a partir de 4 crece mucho más despacio y con 20 procesos se queda en **~58 600 ver/s (4,5x)**, aunque el equipo tenga 20 hilos. Una ejecución anterior dio una curva parecida (máximo 4,8x con 18 procesos). Es coherente con la arquitectura del i7-13700H ([ficha de Intel](https://www.intel.com/content/www/us/en/products/sku/232128/intel-core-i713700h-processor-24m-cache-up-to-5-00-ghz/specifications.html)), aunque no se ha aislado cada efecto:
+  - Solo hay **6 núcleos de rendimiento físicos** (P-cores, hasta 5,0 GHz). Los 20 "núcleos lógicos" son 12 hilos de esos 6 P-cores más 8 núcleos de eficiencia (E-cores, hasta 3,7 GHz y con menos rendimiento por ciclo).
+  - Los dos hilos Hyper-Threading de un P-core comparten sus unidades de ejecución: en una operación de cálculo intensivo como ECDSA, el segundo hilo aporta poco.
+  - Es un procesador de portátil (45 W de potencia base, 115 W de turbo máximo): con 1-2 núcleos activos funcionan a la frecuencia máxima, pero con todos ocupados la frecuencia de cada uno baja por los límites de potencia y temperatura.
+  - El resto del sistema (Windows, otras aplicaciones) sigue usando CPU. Los saltos puntuales (p. ej. 44 671 con 18) son ruido de estas mismas causas y del reparto de procesos que hace el planificador entre P-cores y E-cores.
 - Con **hilos** escala igual que con procesos hasta 4 (`cryptography` libera el GIL durante la operación de OpenSSL), pero a partir de ahí se estanca en ~35 000 ver/s (2,7x): el parseo y el hash en Python retienen el GIL. Para paralelizar la verificación en Python hay que usar procesos.
 - En el modelo, el escenario "20 núcleos" usa la aceleración medida con 20 procesos (4,48x), no 20x.
 
