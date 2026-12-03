@@ -3,11 +3,32 @@ De forma genérica asistencia a la programación. También se usa para la evalua
 Se trabaja principalmente con Claude Code y Copilot de VS Code.
 
 ## Claude Code
-Desde el 01/12/2026 se usa Claude Code, donde se configuró un proyecto que tiene acceso al repositorio y en el apartado de configuración tiene el enunciado del proyecto.
+Desde el 01/12/2026 se trabaja con Claude Code, donde se configuró un proyecto que tiene acceso al repositorio y en el apartado de configuración tiene el enunciado del proyecto.
+
+Claude Code añade el código en una rama y abre una Pull Request. Como Claude está pendiente de las PR, las correcciones se le piden desde ahí y no desde la aplicación.
 
 ## Casos de uso
 
 ### Generar el código del commit `primeros pasos`
+Fecha: 22/11/2026
+Herramienta: Proyecto en Claude Free
+Contexto del proyecto: Las normas IEEE 1609.2 y ETSI TS 103 097 y el artículo `Securing vehicle-to-everything (V2X) communication platforms`
+Objetivo del proyecto: 
+```
+El objetivo del proyecto es Cuantificar el coste computacional de la seguridad en V2X y su efecto en la capacidad de un vehículo para procesar los mensajes de su entorno.
+
+Se pide Implementar la firma y verificación ECDSA de un mensaje cooperativo, medir el tiempo por operación y estimar cuántos mensajes por segundo puede verificar el equipo. Con ese dato, calcular el número máximo de vehículos que se pueden atender en una intersección densa si cada uno emite entre 1 y 10 mensajes por segundo. Además, comparar varias curvas (NIST P-256 y Brainpool P256r1), analizar el efecto de incluir el certificado completo o solo su resumen (digest) en cada mensaje y estudiar la verificación por lotes.
+
+Datos y herramientas de partida: Biblioteca cryptography de Python y openssl speed como referencia independiente. Las normas IEEE 1609.2 y ETSI TS 103 097 para el formato de los mensajes seguros. No hace falta un dataset: se generan mensajes sintéticos con el tamaño de un CAM real.
+```
+Promt: 
+```
+Primeros pasos: Genera un par de claves, firma un mensaje y verifícalo; comprueba que un mensaje alterado en un solo bit no verifica.
+Mide el tiempo con muchas repeticiones (miles) y calcula la mediana, no un solo valor.
+Contrasta tu cifra con openssl speed.
+Para ello sugiero dividir el código en dos partes, una parte hace de vehículo receptor de mensajes y otra parte que haga de vehículo emisor de mensajes.
+```
+Se fue iterando en la conversación para arreglar errores con openssl
 
 ### Generar en Latex la estructura base de la memoria
 Fecha: 30/11/2026
@@ -59,3 +80,12 @@ Fecha: 02/12/2026
 Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
 Tarea: redactar en `docs/memoria.tex` un borrador de Objetivo, Método, Resultados (Tests 2-4, con las cifras del equipo propio de `docs/resultados.md`), Validación, Conclusiones y Limitaciones, alinearlo con las cifras del Test 5 en el equipo propio y recompilar `docs/memoria.pdf`.
 Pendiente de verificar: completar los datos personales de la portada (marcados en rojo) y revisar la redacción y que las cifras coinciden con `docs/resultados.md`.
+
+### Actualización de `README.md`
+Fecha: 03/12/2026
+Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
+Promt: 
+```
+Actualiza el README para que contenga explicaciones de cómo ejecutar cada prueba y en caso de que se guarden resultados en otra carpeta avisa donde se guarda
+```
+Corrección: Eliminar la parte en la que explica como generar la memoria desde `docs/memoria.tex`
