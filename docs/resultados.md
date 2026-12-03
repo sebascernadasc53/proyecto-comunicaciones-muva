@@ -1,4 +1,7 @@
 # Resultados
+
+> **Nota:** todos los resultados de este documento se obtuvieron ejecutando los scripts de `src/` desde la terminal, como se indica en el README. **No se tomó ningún resultado del notebook** `notebooks/demo_pruebas.ipynb`, que solo sirve para una demostración rápida (con menos repeticiones) y no guarda figuras ni datos en `docs/`.
+
 ## Test 1: Firma y verificación
 Ejecución de `src\test_basic.py`
 Funciona como es de esperar, Emisores desconocidos y alteraciones de un bit no se verifican.

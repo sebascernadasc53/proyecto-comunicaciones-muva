@@ -68,6 +68,18 @@ Los módulos `src\sender.py`, `src\receiver.py`, `src\v2x_common.py`, `src\certi
 
 Los resultados obtenidos y su análisis están en [`docs/resultados.md`](docs/resultados.md).
 
+### Demostración rápida desde el notebook
+
+También se pueden ejecutar todas las pruebas desde el notebook [`notebooks/demo_pruebas.ipynb`](notebooks/demo_pruebas.ipynb), pensado para una demostración rápida del trabajo. Con JupyterLab instalado (ver [Jupyter (opcional)](#jupyter-opcional)):
+
+```powershell
+jupyter lab notebooks\demo_pruebas.ipynb
+```
+
+y después *Run > Run All Cells*. El notebook llama a los scripts de `src\` uno tras otro (Test 1 a Test 5) con el mismo Python del entorno virtual y muestra su salida en cada celda; tarda alrededor de un minuto. Para que sea ágil usa menos repeticiones que las ejecuciones de la memoria (`bench.py` y `bench_cert.py` con 2000 repeticiones, `openssl speed` con 1 s por prueba y `escalabilidad.py --quick`).
+
+El notebook **no escribe nada en `docs\`**: las figuras se generan en una carpeta temporal, se muestran incrustadas en el propio notebook y la carpeta se borra al terminar; no se guarda ningún JSON. Los resultados de [`docs/resultados.md`](docs/resultados.md) no proceden del notebook.
+
 ### Test 1: firmar, verificar y alterar un bit
 
 ```powershell
