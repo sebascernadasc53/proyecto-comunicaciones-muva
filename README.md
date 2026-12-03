@@ -147,18 +147,6 @@ python src\escalabilidad.py --quick --no-plots                          # sin fi
 - Figuras: **`docs\figuras\escalabilidad_nmax.png`**, **`docs\figuras\escalabilidad_paralelo.png`** y **`docs\figuras\escalabilidad_lotes.png`** (sobrescribe las existentes), o en la carpeta de `--fig-dir=`. Las rutas se imprimen al final.
 - JSON con todos los datos: solo con `--json=FICHERO`, relativo a la carpeta desde la que ejecutas. En el repositorio, `docs\datos\escalabilidad.json` contiene la ejecución del equipo propio y `docs\datos\escalabilidad_nube.json` la del contenedor en la nube usada como contraste.
 
-### Compilar la memoria (opcional)
-
-La memoria está en `docs\memoria.tex` y toma las figuras de `docs\figuras\`. Con una distribución de LaTeX instalada (por ejemplo MiKTeX), compílala desde la carpeta `docs` (dos pasadas para el índice y las referencias):
-
-```powershell
-Set-Location docs
-pdflatex memoria.tex
-pdflatex memoria.tex
-Set-Location ..
-```
-
-El PDF se guarda en **`docs\memoria.pdf`**; los ficheros auxiliares (`.aux`, `.log`, `.toc`, …) quedan en `docs\` y están excluidos de Git.
 
 ## Referencias
 * M. Hasan, S. Mohan, T. Shimizu y H. Lu, «Securing vehicle-to-everything (V2X) communication platforms», IEEE Transactions on Intelligent Vehicles, 5(4), pp. 693–713, 2020. https://doi.org/10.1109/TIV.2020.2987430
