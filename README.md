@@ -29,14 +29,15 @@ python -m pip check
 
 La carpeta `.venv/` está excluida de Git. Si PowerShell no permite activar el entorno, no es necesario cambiar la política de ejecución: ejecuta Python directamente con `.\.venv\Scripts\python.exe` en lugar de `python`.
 
-### Jupyter (opcional)
+### Jupyter
 
-No hay dependencias de Jupyter en `requirements.txt`; para trabajar con notebooks, instala JupyterLab dentro del entorno virtual activado y arráncalo desde la raíz del repositorio:
+`requirements.txt` incluye JupyterLab e `ipykernel`, necesarios para ejecutar el notebook de demostración (`notebooks\demo_pruebas.ipynb`). Con el entorno virtual activado, arráncalo desde la raíz del repositorio:
 
 ```powershell
-python -m pip install jupyterlab
 jupyter lab
 ```
+
+También puede abrirse desde VS Code seleccionando como kernel el Python de `.venv`.
 
 ### OpenSSL (para la comparación del benchmark)
 
@@ -70,7 +71,7 @@ Los resultados obtenidos y su análisis están en [`docs/resultados.md`](docs/re
 
 ### Demostración rápida desde el notebook
 
-También se pueden ejecutar todas las pruebas desde el notebook [`notebooks/demo_pruebas.ipynb`](notebooks/demo_pruebas.ipynb), pensado para una demostración rápida del trabajo. Con JupyterLab instalado (ver [Jupyter (opcional)](#jupyter-opcional)):
+También se pueden ejecutar todas las pruebas desde el notebook [`notebooks/demo_pruebas.ipynb`](notebooks/demo_pruebas.ipynb), pensado para una demostración rápida del trabajo. Con JupyterLab instalado (ver [Jupyter](#jupyter)):
 
 ```powershell
 jupyter lab notebooks\demo_pruebas.ipynb
