@@ -89,3 +89,12 @@ Promt:
 Actualiza el README para que contenga explicaciones de cómo ejecutar cada prueba y en caso de que se guarden resultados en otra carpeta avisa donde se guarda
 ```
 Corrección: Eliminar la parte en la que explica como generar la memoria desde `docs/memoria.tex`
+
+### Crear el notebook
+Fecha: 03/12/2026
+Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
+Promt: 
+```
+Crea un notebook en el que se ejecuten todas las pruebas, si es posible el notebook llama a los scripts de la carpeta src. Si tienes que modificar el código de src para poder hacerlo avísame antes de empezar. Guarda el notebook en la carpeta notebooks. Las ejecuciones del notebook se quedan en el notebook, es decir, no se guarda las imágenes ni el .json en la carpeta docs. La idea del notebook es poder hacer una demostración rápida del trabajo. Indica en resultados.md que no se tomaron resultados del notebook y añade en el readme que existe la posibilidad de ejecutar las pruebas desde el notebook
+```
+
