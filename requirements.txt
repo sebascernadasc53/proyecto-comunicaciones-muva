@@ -1,2 +1,6 @@
 cryptography==50.0.2
 matplotlib==3.11.2
+
+# Notebook de demostración (notebooks/demo_pruebas.ipynb)
+ipykernel==7.4.0
+jupyterlab==4.6.7

@@ -29,14 +29,15 @@ python -m pip check
 
 La carpeta `.venv/` está excluida de Git. Si PowerShell no permite activar el entorno, no es necesario cambiar la política de ejecución: ejecuta Python directamente con `.\.venv\Scripts\python.exe` en lugar de `python`.
 
-### Jupyter (opcional)
+### Jupyter
 
-No hay dependencias de Jupyter en `requirements.txt`; para trabajar con notebooks, instala JupyterLab dentro del entorno virtual activado y arráncalo desde la raíz del repositorio:
+`requirements.txt` incluye JupyterLab e `ipykernel`, necesarios para ejecutar el notebook de demostración (`notebooks\demo_pruebas.ipynb`). Con el entorno virtual activado, arráncalo desde la raíz del repositorio:
 
 ```powershell
-python -m pip install jupyterlab
 jupyter lab
 ```
+
+También puede abrirse desde VS Code seleccionando como kernel el Python de `.venv`.
 
 ### OpenSSL (para la comparación del benchmark)
 
@@ -67,6 +68,18 @@ Los módulos `src\sender.py`, `src\receiver.py`, `src\v2x_common.py`, `src\certi
 > **Aviso:** con las opciones por defecto, `bench.py` y `escalabilidad.py` **sobrescriben las figuras de `docs\figuras\`**, que son las que usa la memoria. Para hacer pruebas sin tocarlas, usa `--no-hist` / `--no-plots`, o envíalas a otra carpeta con `--hist-dir=` / `--fig-dir=` (la carpeta se crea si no existe). Del mismo modo, `--json=docs\datos\escalabilidad.json` reemplaza los datos guardados en el repositorio.
 
 Los resultados obtenidos y su análisis están en [`docs/resultados.md`](docs/resultados.md).
+
+### Demostración rápida desde el notebook
+
+También se pueden ejecutar todas las pruebas desde el notebook [`notebooks/demo_pruebas.ipynb`](notebooks/demo_pruebas.ipynb), pensado para una demostración rápida del trabajo. Con JupyterLab instalado (ver [Jupyter](#jupyter)):
+
+```powershell
+jupyter lab notebooks\demo_pruebas.ipynb
+```
+
+y después *Run > Run All Cells*. El notebook llama a los scripts de `src\` uno tras otro (Test 1 a Test 5) con el mismo Python del entorno virtual y muestra su salida en cada celda; tarda alrededor de un minuto. Para que sea ágil usa menos repeticiones que las ejecuciones de la memoria (`bench.py` y `bench_cert.py` con 2000 repeticiones, `openssl speed` con 1 s por prueba y `escalabilidad.py --quick`).
+
+El notebook **no escribe nada en `docs\`**: las figuras se generan en una carpeta temporal, se muestran incrustadas en el propio notebook y la carpeta se borra al terminar; no se guarda ningún JSON. Los resultados de [`docs/resultados.md`](docs/resultados.md) no proceden del notebook.
 
 ### Test 1: firmar, verificar y alterar un bit
 
