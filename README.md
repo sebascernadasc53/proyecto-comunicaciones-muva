@@ -1,6 +1,5 @@
-# proyecto-comunicaciones-muva
-Repositorio relativo al proyecto de la asignatura "Comunicaciones" del Máster en Vehículos Autónomos
 # G3. Firma y verificación de mensajes V2X (IEEE 1609.2 / ETSI TS 103 097)
+Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 
 ## Preparar el entorno
 
