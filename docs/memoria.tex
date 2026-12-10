@@ -14,6 +14,8 @@
 \usepackage{booktabs}
 \usepackage{amsmath,amssymb}
 \usepackage{float}
+\usepackage{multicol}
+\newcommand{\formula}[1]{\par\medskip\noindent\textbf{#1}\par}
 \usepackage[font=small,labelfont=bf,labelsep=period]{caption}
 \graphicspath{{figuras/}}
 
@@ -263,25 +265,104 @@ GIL & \textit{Global Interpreter Lock}: cerrojo que serializa los hilos de Pytho
 \end{center}
 
 \section{Formulario}
-\begin{center}\small
-\begin{tabular}{@{}p{0.30\textwidth} p{0.66\textwidth}@{}}
-\toprule
-Hash firmado & $e = H\big(H(\text{datos})\,\|\,H(\text{firmante})\big)$, con $H$ = SHA-256 \\
-\texttt{HashedId8} & 8 últimos bytes de $H(\text{certificado})$ \\
-Verificación ECDSA & $w = s^{-1} \bmod n$, $u_1 = e\,w$, $u_2 = r\,w$, $X = u_1 G + u_2 Q$; válida si $x(X) \bmod n = r$ ($Q$: clave pública, $G$: generador, $n$: orden) \\
-Operaciones por segundo & $10^6/\tilde t$, con $\tilde t$ la mediana en µs; cociente Py/OSSL = op/s de Python $\div$ op/s de \texttt{openssl speed} \\
-Tiempo en el aire & $t_{\text{aire}} = 40 + 8\,\lceil (16 + 8L + 6)/48 \rceil$ µs, con $L$ = mensaje + 80\,B de cabeceras inferiores, a 6\,Mb/s \\
-Vehículos por canal & $N_{\text{canal}} = \text{CBR}_{\text{ref}} / (f\,t_{\text{aire}})$, con $\text{CBR}_{\text{ref}} = 0{,}6$ \\
-Capacidad de la CPU & $N_{\max}(f) = \lfloor \rho V / f \rfloor$; en paralelo, $V(K) = V(1)\,A(K)$, con $A(K)$ la aceleración medida con $K$ procesos \\
-Ocupación de la CPU & $f\,N_{\text{canal}} / V$: fracción de un núcleo para verificar todo lo que entrega el canal \\
-Vehículos en la intersección & $N_{\text{int}} = \text{accesos} \cdot \text{sentidos} \cdot \text{carriles} \cdot R/d = 4\cdot 2\cdot 3\cdot 300/7 \approx 1\,029$ \\
-Ecuación del lote & $\big(\sum_i z_i e_i w_i\big)G + \sum_i (z_i r_i w_i) Q_i - \sum_i z_i R_i = \mathcal{O}$, con $z_1 = 1$ y $z_i \in \{1,\dots,2^{128}-1\}$ \\
-Aceptación falsa del lote & $P \le 1/(2^{128}-1)$ \\
-Aceleración por lotes & $S(n) = n\,M_{\text{ind}} / M_{\text{lote}}(n)$, con $M$ el número de multiplicaciones en $\mathbb{F}_p$ \\
-Tiempo con lotes (Amdahl) & $t(n) = t_{\text{resto}} + t_{\text{ECDSA}}/S(n)$ \\
-\bottomrule
-\end{tabular}
-\end{center}
+\begingroup\small\setlength{\abovedisplayskip}{1pt}\setlength{\belowdisplayskip}{1pt}\setlength{\parskip}{1pt}
+\begin{multicols}{2}
+\formula{Hash firmado: $e$}
+\[ e = H\big(H(\text{datos}) \,\|\, H(\text{firmante})\big) \]
+\noindent Donde:\\
+$H \equiv$ función hash SHA-256\\
+$\text{datos} \equiv$ cabecera y carga útil del mensaje\\
+$\text{firmante} \equiv$ certificado del emisor\\
+$\| \equiv$ concatenación
+
+\formula{Identificador del certificado: $\mathrm{HashedId8}$}
+\[ \mathrm{HashedId8} = \text{últimos 8 bytes de } H(\text{cert}) \]
+\noindent Donde:\\
+$\text{cert} \equiv$ certificado codificado
+
+\formula{Verificación ECDSA: $X$}
+\[ \begin{gathered} w = s^{-1} \bmod n, \qquad X = (e\,w)\,G + (r\,w)\,Q \\ \text{válida si } x(X) \bmod n = r \end{gathered} \]
+\noindent Donde:\\
+$(r,s) \equiv$ firma\\
+$G \equiv$ punto generador de la curva\\
+$Q \equiv$ clave pública del emisor\\
+$n \equiv$ orden de G\\
+$x(X) \equiv$ coordenada x de X
+
+\formula{Operaciones por segundo: $V$}
+\[ V = \frac{10^6}{\tilde t} \]
+\noindent Donde:\\
+$\tilde t \equiv$ mediana del tiempo por operación, en µs
+
+\formula{Cociente frente a OpenSSL: $c$}
+\[ c = \frac{V_{\text{Python}}}{V_{\text{OpenSSL}}} \]
+\noindent Donde:\\
+$V_{\text{Python}} \equiv$ op/s medidas con el script\\
+$V_{\text{OpenSSL}} \equiv$ op/s de \texttt{openssl speed}
+
+\formula{Tiempo en el aire: $t_{\text{aire}}$}
+\[ t_{\text{aire}} = 40 + 8 \left\lceil \frac{16 + 8L + 6}{48} \right\rceil \ \text{µs} \]
+\noindent Donde:\\
+$L \equiv$ bytes de la trama: mensaje seguro + 80 B de cabeceras inferiores\\
+$40 \equiv$ µs de preámbulo y campo SIGNAL\\
+$8 \equiv$ µs por símbolo OFDM a 10 MHz\\
+$48 \equiv$ bits de datos por símbolo a 6 Mb/s
+
+\formula{Vehículos por canal: $N_{\text{canal}}$}
+\[ N_{\text{canal}} = \frac{\mathrm{CBR}_{\text{ref}}}{f\, t_{\text{aire}}} \]
+\noindent Donde:\\
+$\mathrm{CBR}_{\text{ref}} \equiv$ ocupación de canal de referencia, 0,6\\
+$f \equiv$ mensajes por segundo de cada vehículo
+
+\formula{Vehículos que atiende la CPU: $N_{\max}$}
+\[ N_{\max} = \left\lfloor \frac{\rho\, V}{f} \right\rfloor \]
+\noindent Donde:\\
+$\rho \equiv$ fracción de CPU dedicada a verificar (1)\\
+$V \equiv$ verificaciones por segundo
+
+\formula{Verificaciones con K procesos: $V(K)$}
+\[ V(K) = V(1)\, A(K) \]
+\noindent Donde:\\
+$A(K) \equiv$ aceleración medida con K procesos
+
+\formula{Ocupación de la CPU: $U$}
+\[ U = \frac{f\, N_{\text{canal}}}{V} \]
+\noindent Donde:\\
+$U \equiv$ fracción de un núcleo necesaria para verificar todo lo que entrega el canal
+
+\formula{Vehículos en la intersección: $N_{\text{int}}$}
+\[ N_{\text{int}} = a \cdot s \cdot c \cdot \frac{R}{d} = 4 \cdot 2 \cdot 3 \cdot \frac{300}{7} \approx 1\,029 \]
+\noindent Donde:\\
+$a, s, c \equiv$ accesos, sentidos y carriles\\
+$R \equiv$ radio considerado, en m\\
+$d \equiv$ separación entre vehículos, en m
+
+\formula{Ecuación del lote: $\mathcal{O}$}
+\[ \begin{gathered} \Big(\sum_i z_i e_i w_i\Big) G + \sum_i (z_i r_i w_i)\, Q_i \\ - \sum_i z_i R_i = \mathcal{O} \end{gathered} \]
+\noindent Donde:\\
+$z_i \equiv$ coeficientes aleatorios, $z_1 = 1$ y $z_i \in \{1,\dots,2^{128}-1\}$\\
+$R_i \equiv$ punto R de la firma i\\
+$\mathcal{O} \equiv$ punto en el infinito
+
+\formula{Aceptación falsa de un lote: $P$}
+\[ P \le \frac{1}{2^{128}-1} \]
+\noindent Donde:\\
+$P \equiv$ probabilidad de aceptar un lote con alguna firma falsa
+
+\formula{Aceleración por lotes: $S(n)$}
+\[ S(n) = \frac{n\, M_{\text{ind}}}{M_{\text{lote}}(n)} \]
+\noindent Donde:\\
+$n \equiv$ tamaño del lote\\
+$M_{\text{ind}} \equiv$ multiplicaciones en $\mathbb{F}_p$ de una verificación individual\\
+$M_{\text{lote}}(n) \equiv$ multiplicaciones del lote completo
+
+\formula{Tiempo por firma con lotes: $t(n)$}
+\[ t(n) = t_{\text{resto}} + \frac{t_{\text{ECDSA}}}{S(n)} \]
+\noindent Donde:\\
+$t_{\text{resto}} \equiv$ tiempo medido de parseo y hash\\
+$t_{\text{ECDSA}} \equiv$ tiempo medido de la operación de curva
+\end{multicols}
+\endgroup
 
 \small
 \begin{thebibliography}{9}
