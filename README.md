@@ -11,7 +11,7 @@ Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 | `docs/datos/` | Resultados en JSON de `escalabilidad.py` (equipo propio y nube) |
 | `docs/figuras/` | Figuras de la memoria |
 
-**No hay carpeta `data/` de entrada ni dataset externo.** El enunciado no lo requiere: los mensajes CAM (carga útil de 200 B), las claves y los certificados son sintéticos y los generan los propios scripts en cada ejecución (`synthetic_cam` en `src/v2x_common.py` y `src/certificados.py`). Los datos *de salida* (resultados medidos) están en `docs/datos/` y en [`docs/resultados.md`](docs/resultados.md), que indica al final qué comando, máquina y fecha produjo cada tabla.
+**No hay carpeta `data/` de entrada ni dataset externo.** Los mensajes CAM (carga útil de 200 B), las claves y los certificados son sintéticos y los generan los propios scripts en cada ejecución (`synthetic_cam` en `src/v2x_common.py` y `src/certificados.py`). Los datos *de salida* (resultados medidos) están en `docs/datos/` y en [`docs/resultados.md`](docs/resultados.md), que indica al final qué comando, máquina y fecha produjo cada tabla.
 
 ## Preparar el entorno
 
@@ -192,6 +192,4 @@ python src\escalabilidad.py 5000 --fig-dir=salida\figuras --json=salida\escalabi
 Las cifras absolutas dependen de la máquina; lo que debe reproducirse son los órdenes de magnitud y los cocientes (Brainpool/P-256 ≈ 4 al verificar, certificado sin caché ≈ 2,2 veces el coste con digest, cociente Python/OpenSSL entre 0,7 y 1,2).
 
 ## Referencias
-* M. Hasan, S. Mohan, T. Shimizu y H. Lu, «Securing vehicle-to-everything (V2X) communication platforms», IEEE Transactions on Intelligent Vehicles, 5(4), pp. 693–713, 2020. https://doi.org/10.1109/TIV.2020.2987430
-* "IEEE Standard for Wireless Access in Vehicular Environments--Security Services for Application and Management Messages," in IEEE Std 1609.2-2022 (Revision of IEEE Std 1609.2-2016) , vol., no., pp.1-349, 20 March 2023, doi: 10.1109/IEEESTD.2023.10075082. 
-* [ETSI TS 103 097 V2.2.1 (2026-03)](https://www.etsi.org/deliver/etsi_ts/103000_103099/103097/02.02.01_60/ts_103097v020201p.pdf)
+Consultar [`docs/memoria.pdf`](docs/memoria.pdf)
