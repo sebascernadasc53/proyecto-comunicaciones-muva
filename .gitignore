@@ -20,3 +20,5 @@ docs/*.snm
 docs/*.synctex.gz
 docs/*.toc
 docs/*.vrb
+# Salidas de la reproducción limpia (README)
+salida/

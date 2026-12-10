@@ -1,6 +1,18 @@
 # G3. Firma y verificación de mensajes V2X (IEEE 1609.2 / ETSI TS 103 097)
 Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 
+## Estructura del repositorio y datos
+
+| Carpeta | Contenido |
+|---|---|
+| `src/` | Código: emisor, receptor, certificados, benchmarks, modelo de escalabilidad y pruebas |
+| `notebooks/` | `demo_pruebas.ipynb`, demostración rápida de todas las pruebas |
+| `docs/` | Memoria (`memoria.tex`/`.pdf`), resultados, bitácora de IA, guion de la exposición y trazabilidad normativa |
+| `docs/datos/` | Resultados en JSON de `escalabilidad.py` (equipo propio y nube) |
+| `docs/figuras/` | Figuras de la memoria |
+
+**No hay carpeta `data/` de entrada ni dataset externo.** El enunciado no lo requiere: los mensajes CAM (carga útil de 200 B), las claves y los certificados son sintéticos y los generan los propios scripts en cada ejecución (`synthetic_cam` en `src/v2x_common.py` y `src/certificados.py`). Los datos *de salida* (resultados medidos) están en `docs/datos/` y en [`docs/resultados.md`](docs/resultados.md), que indica al final qué comando, máquina y fecha produjo cada tabla.
+
 ## Preparar el entorno
 
 Se recomienda Python 3.13 (probado con Python 3.13.15) y Git. Desde PowerShell, clona el repositorio y entra en su carpeta:
@@ -159,6 +171,25 @@ python src\escalabilidad.py --quick --no-plots                          # sin fi
 - Figuras: **`docs\figuras\escalabilidad_nmax.png`**, **`docs\figuras\escalabilidad_paralelo.png`** y **`docs\figuras\escalabilidad_lotes.png`** (sobrescribe las existentes), o en la carpeta de `--fig-dir=`. Las rutas se imprimen al final.
 - JSON con todos los datos: solo con `--json=FICHERO`, relativo a la carpeta desde la que ejecutas. En el repositorio, `docs\datos\escalabilidad.json` contiene la ejecución del equipo propio y `docs\datos\escalabilidad_nube.json` la del contenedor en la nube usada como contraste.
 
+
+## Reproducción limpia
+
+Para comprobar que el repositorio se reproduce solo con este README, desde una copia recién clonada:
+
+1. Crear un venv nuevo e instalar `requirements.txt` (sección [Preparar el entorno](#preparar-el-entorno)) y ejecutar `python -m pip check`.
+2. Lanzar las tres pruebas: `test_basic.py`, `test_cert.py` y `test_lotes.py`. Cada una termina con `TODO OK` u `OK`.
+3. Lanzar los benchmarks **sin sobrescribir** los resultados del repositorio, enviando figuras y JSON a otra carpeta:
+
+```powershell
+New-Item -ItemType Directory -Force salida | Out-Null
+python src\bench.py 5000 --hist-dir=salida\figuras --json=salida\bench.json
+python src\bench_cert.py 5000 > salida\bench_cert.txt
+python src\escalabilidad.py 5000 --fig-dir=salida\figuras --json=salida\escalabilidad.json
+```
+
+4. Opcional: abrir el notebook y ejecutar *Run All Cells*.
+
+Las cifras absolutas dependen de la máquina; lo que debe reproducirse son los órdenes de magnitud y los cocientes (Brainpool/P-256 ≈ 4 al verificar, certificado sin caché ≈ 2,2 veces el coste con digest, cociente Python/OpenSSL entre 0,7 y 1,2).
 
 ## Referencias
 * M. Hasan, S. Mohan, T. Shimizu y H. Lu, «Securing vehicle-to-everything (V2X) communication platforms», IEEE Transactions on Intelligent Vehicles, 5(4), pp. 693–713, 2020. https://doi.org/10.1109/TIV.2020.2987430
