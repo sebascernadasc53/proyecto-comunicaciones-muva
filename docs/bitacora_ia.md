@@ -206,3 +206,9 @@ Errores de la IA detectados (en código generado por Claude Code el 01/12, seña
 - Bibliografía: orden de autores de Karati et al. (2012) y páginas que faltaban (ver la entrada del Test 5).
 Otras tareas: tabla de trazabilidad normativa con cláusula y página (`docs/referencias_normativas.md`), origen de cada cifra en `resultados.md`, matiz de la comparación con OpenSSL, nota sobre la carpeta `data/` y reproducción limpia en el README, memoria reducida de 15 a 5 páginas, guion de la exposición (`docs/exposicion.md`).
 Comprobación de la IA: se ejecutaron las tres pruebas y una reproducción en un venv nuevo. Las páginas de IEEE 1609.2 no se pudieron comprobar porque la norma es de pago; se citan las cláusulas que dan los módulos ASN.1 públicos.
+Cambios pedidos después en la PR (10/12/2026):
+```
+Memoria: añadir un glosario de siglas y acrónimos; añadir un formulario explicando las fórmulas que se usan; no superar en el conjunto las 6 páginas.
+README y carpeta data/: en vez de explicar por qué no hay una carpeta data/, incluir en la carpeta un pequeño documento explicando cómo se generan los mensajes CAM, las claves y los certificados sintéticos.
+```
+Resultado: glosario y formulario al final de la memoria (6 páginas en total) y `data/README.md`. El comando de ejemplo de `data/README.md` se ejecutó y da 131 B de certificado y 413 B de mensaje, como indica el texto.

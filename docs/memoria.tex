@@ -243,6 +243,46 @@ efectos MAC, y que todos los vehículos se oyen; no incluye el resto de la pila 
 priorización. Es una cota, no la capacidad real de una intersección.
 \end{itemize}
 
+\section{Glosario}
+\begin{center}\footnotesize
+\begin{tabular}{@{}l p{0.36\textwidth} l p{0.36\textwidth}@{}}
+\toprule
+AA & Autoridad de autorización: emite los AT & ITS-G5 & Pila europea de V2X sobre IEEE 802.11p \\
+AT & \textit{Authorization Ticket}: certificado seudónimo del vehículo & MAC & Control de acceso al medio \\
+ASN.1 & Notación para definir estructuras de datos de las normas & OBU & \textit{On-Board Unit}: equipo V2X del vehículo \\
+CAM & \textit{Cooperative Awareness Message}: mensaje periódico con posición y velocidad & OpenSSL & Biblioteca criptográfica que usa \texttt{cryptography} por debajo \\
+CBR & \textit{Channel Busy Ratio}: fracción de tiempo con el canal ocupado & P-256 & Curva elíptica NIST P-256 (secp256r1) \\
+COER & \textit{Canonical Octet Encoding Rules}: codificación binaria de IEEE 1609.2 & PSID & Identificador de la aplicación (36 = CAM, 37 = DENM) \\
+C-V2X & V2X sobre redes celulares & p5, p95 & Percentiles 5 y 95 del tiempo medido \\
+DCC & \textit{Decentralized Congestion Control}: control de congestión de ITS-G5 & SHA-256 & Función hash de 256 bits \\
+DENM & \textit{Decentralized Environmental Notification Message}: aviso de evento & V2X & Comunicación del vehículo con su entorno (\textit{vehicle-to-everything}) \\
+ECDSA & Algoritmo de firma digital con curvas elípticas & ECDSA* & Variante de ECDSA en la que el receptor conoce el punto $R$ \\
+GIL & \textit{Global Interpreter Lock}: cerrojo que serializa los hilos de Python & \texttt{HashedId8} & 8 últimos bytes del SHA-256 de un certificado (\textit{digest}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Formulario}
+\begin{center}\small
+\begin{tabular}{@{}p{0.30\textwidth} p{0.66\textwidth}@{}}
+\toprule
+Hash firmado & $e = H\big(H(\text{datos})\,\|\,H(\text{firmante})\big)$, con $H$ = SHA-256 \\
+\texttt{HashedId8} & 8 últimos bytes de $H(\text{certificado})$ \\
+Verificación ECDSA & $w = s^{-1} \bmod n$, $u_1 = e\,w$, $u_2 = r\,w$, $X = u_1 G + u_2 Q$; válida si $x(X) \bmod n = r$ ($Q$: clave pública, $G$: generador, $n$: orden) \\
+Operaciones por segundo & $10^6/\tilde t$, con $\tilde t$ la mediana en µs; cociente Py/OSSL = op/s de Python $\div$ op/s de \texttt{openssl speed} \\
+Tiempo en el aire & $t_{\text{aire}} = 40 + 8\,\lceil (16 + 8L + 6)/48 \rceil$ µs, con $L$ = mensaje + 80\,B de cabeceras inferiores, a 6\,Mb/s \\
+Vehículos por canal & $N_{\text{canal}} = \text{CBR}_{\text{ref}} / (f\,t_{\text{aire}})$, con $\text{CBR}_{\text{ref}} = 0{,}6$ \\
+Capacidad de la CPU & $N_{\max}(f) = \lfloor \rho V / f \rfloor$; en paralelo, $V(K) = V(1)\,A(K)$, con $A(K)$ la aceleración medida con $K$ procesos \\
+Ocupación de la CPU & $f\,N_{\text{canal}} / V$: fracción de un núcleo para verificar todo lo que entrega el canal \\
+Vehículos en la intersección & $N_{\text{int}} = \text{accesos} \cdot \text{sentidos} \cdot \text{carriles} \cdot R/d = 4\cdot 2\cdot 3\cdot 300/7 \approx 1\,029$ \\
+Ecuación del lote & $\big(\sum_i z_i e_i w_i\big)G + \sum_i (z_i r_i w_i) Q_i - \sum_i z_i R_i = \mathcal{O}$, con $z_1 = 1$ y $z_i \in \{1,\dots,2^{128}-1\}$ \\
+Aceptación falsa del lote & $P \le 1/(2^{128}-1)$ \\
+Aceleración por lotes & $S(n) = n\,M_{\text{ind}} / M_{\text{lote}}(n)$, con $M$ el número de multiplicaciones en $\mathbb{F}_p$ \\
+Tiempo con lotes (Amdahl) & $t(n) = t_{\text{resto}} + t_{\text{ECDSA}}/S(n)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \small
 \begin{thebibliography}{9}
 \setlength{\itemsep}{0pt}

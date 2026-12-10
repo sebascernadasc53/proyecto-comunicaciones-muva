@@ -5,13 +5,14 @@ Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 
 | Carpeta | Contenido |
 |---|---|
+| `data/` | [`README.md`](data/README.md): cómo se generan los mensajes CAM, las claves y los certificados sintéticos |
 | `src/` | Código: emisor, receptor, certificados, benchmarks, modelo de escalabilidad y pruebas |
 | `notebooks/` | `demo_pruebas.ipynb`, demostración rápida de todas las pruebas |
 | `docs/` | Memoria (`memoria.tex`/`.pdf`), resultados, bitácora de IA, guion de la exposición y trazabilidad normativa |
 | `docs/datos/` | Resultados en JSON de `escalabilidad.py` (equipo propio y nube) |
 | `docs/figuras/` | Figuras de la memoria |
 
-**No hay carpeta `data/` de entrada ni dataset externo.** Los mensajes CAM (carga útil de 200 B), las claves y los certificados son sintéticos y los generan los propios scripts en cada ejecución (`synthetic_cam` en `src/v2x_common.py` y `src/certificados.py`). Los datos *de salida* (resultados medidos) están en `docs/datos/` y en [`docs/resultados.md`](docs/resultados.md), que indica al final qué comando, máquina y fecha produjo cada tabla.
+No se usa ningún dataset externo: los mensajes CAM, las claves y los certificados son sintéticos y los generan los scripts en cada ejecución. [`data/README.md`](data/README.md) explica cómo se generan. Los resultados medidos están en `docs/datos/` y en [`docs/resultados.md`](docs/resultados.md), que indica al final qué comando, máquina y fecha produjo cada tabla.
 
 ## Preparar el entorno
 
