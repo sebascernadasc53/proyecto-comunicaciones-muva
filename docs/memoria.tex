@@ -146,7 +146,7 @@ por segundo y el \textit{digest} el resto, como pide ETSI para CAM
 uno por núcleo de rendimiento) y después más despacio, por los núcleos de eficiencia y la
 bajada de frecuencia del portátil: 8,96 veces con 20 (unas 168\,500 verificaciones/s). Con
 hilos se estanca en 3,8 veces por el GIL en el parseo. En una ejecución anterior, con el
-equipo probablemente en modo de ahorro de energía, los procesos se saturaban en 4,5 veces: esta cifra depende
+portátil en modo «Ahorro de energía», los procesos se saturaban en 4,5 veces: esta cifra depende
 mucho del estado del portátil.
 
 \textbf{Lotes (modelo).} Una verificación individual cuesta unas 3\,390 multiplicaciones
@@ -236,8 +236,8 @@ SHA-256. Valida la medición y acota la sobrecarga de Python (como mucho un 22\,
 firma P-256), no la implementación.
 \item \textbf{Repetibilidad.} Los cocientes (Brainpool/P-256 $\approx$ 4, sin caché
 $\approx$ 2,2--2,5) se repiten en dos máquinas y en dos ejecuciones anteriores del portátil,
-un 30--45\,\% más lentas (\texttt{openssl speed} bajó en la misma proporción, así que se
-debe al estado del equipo, no a la medición). Se usa la ejecución más limpia. Por eso las conclusiones se apoyan en proporciones y
+un 30--45\,\% más lentas (\texttt{openssl speed} bajó en la misma proporción, se debía
+al modo «Ahorro de energía» de Windows, no a la medición). Se usa la ejecución más limpia. Por eso las conclusiones se apoyan en proporciones y
 medianas.
 \end{itemize}
 
@@ -269,7 +269,7 @@ La carga útil de 200\,B es una hipótesis, no un tamaño normativo.
 optimizado.
 \item Medidas en un portátil y en la nube, no en una OBU, que puede ser varias veces más
 lenta. En el portátil las cifras absolutas varían hasta un 40\,\% según su estado
-(probablemente el modo de energía; tener otras aplicaciones abiertas no lo explica), aunque los cocientes se mantienen. El modelo usa la mediana; con
+(modo de energía de Windows: «Ahorro de energía» frente a «Equilibrado», comprobado), aunque los cocientes se mantienen. El modelo usa la mediana; con
 el p95, $V$ bajaría un 10--30\,\%.
 \item El modelo supone carga homogénea, CPU dedicada, un único canal sin retransmisiones ni
 efectos MAC, y que todos los vehículos se oyen; no incluye el resto de la pila ni la
