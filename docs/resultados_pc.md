@@ -1,6 +1,6 @@
 # Resultados de la comprobación equipo propio (12/12/2026)
 
-## Test 1: `test_basic.py`
+## Test: `test_basic.py`
 Comando ejecutado:
 ```bash
 python src/test_basic.py
@@ -19,7 +19,7 @@ Emisor no registrado: rechazado.
 Mensaje p256 con receptor bp256: rechazado. TODO OK
 ```
 
-## Test 2: `test_cert.py`
+## Test: `test_cert.py`
 Comando ejecutado:
 ```bash
 python src/test_cert.py
@@ -35,7 +35,7 @@ Digest desconocido rechazado; certificado completo aceptado y cacheado; digest a
   certificado caché=False: 2016 alteraciones de 1 bit -> 0 aceptadas
 AA no confiable y PSID no autorizado: rechazados. TODO OK
 ```
-## Test 3: `test_lotes.py`
+## Test: `test_lotes.py`
 Comando ejecutado:
 ```bash
 python src/test_lotes.py
@@ -49,7 +49,7 @@ x(R) = r + n: firma válida para cryptography y el modelo; el lote la acepta con
 Coeficientes z_i: 2000 muestras en [1, 2^128), 996 pares (uniforme, no forzado a impar)
 OK
 ```
-## Test 4: `bench.py`
+## Test: `bench.py`
 Comando ejecutado:
 ```bash
 python src\bench.py 5000 --json=docs\datos\comprobacion_bench.json
@@ -94,7 +94,7 @@ Resultados guardados en docs\datos\comprobacion_bench.json
 
 ```
 
-## Test 5: `escalabilidad.py`
+## Test: `escalabilidad.py`
 Comando ejecutado:
 ```bash
 python src\escalabilidad.py 5000 --json=docs\datos\escalabilidad_comp.json
@@ -210,7 +210,7 @@ Figura: .\docs\figuras\escalabilidad_nmax.png
 Figura: .\docs\figuras\escalabilidad_paralelo.png
 Figura: .\docs\figuras\escalabilidad_lotes.png
 ```
-## Test 6: `sensibilidad_canal.py`
+## Test: `sensibilidad_canal.py`
 Comando ejecutado:
 ```bash
 python src\sensibilidad_canal.py --json=docs\datos\sensibilidad_canal.json
@@ -237,7 +237,7 @@ Guardado en docs\datos\sensibilidad_canal.json
 ```
 Comando ejecutado:
 ```bash
-python src\sensibilidad_canal.py --datos=docs\datos\escalabilidad_nube.json
+python src\sensibilidad_canal.py --datos=docs\datos\escalabilidad_comp.json
 ```
 Resultados: 
 
@@ -259,5 +259,42 @@ Datos: docs\datos\escalabilidad_comp.json  |  V (ver/s, 1 núcleo): P-256 18797,
 Peor caso para la CPU (100 B, CBR 1.0): 2451 mensajes/s, 245 vehículos a 10 Hz; P-256 ocupa el 13 % de un núcleo y Brainpool el 55 %.
 Conclusión: en todas las combinaciones un núcleo basta, el límite sigue siendo el canal.
 ```
+## Test:
+Comando ejecutado:
+```bash
+python src/bench_cert.py 5000
+```
+Resultados 
+```
+Python 3.13.15 | cryptography 50.0.2 | Intel64 Family 6 Model 186 Stepping 2, GenuineIntel | n=5000 (+200 calentamiento) | payload=200 B
+
+=== COSTE POR OPERACIÓN (µs) ===
+  operación                             mediana       p5      p95     op/s
+  firmar (digest)                          21.3     21.1     23.3    46948
+  firmar (certificado)                     22.0     21.2     26.0    45455
+  verificar digest (cert en caché)         53.7     53.2     79.9    18622
+  verificar cert, caché acierta            54.4     54.1     63.3    18382
+  verificar cert, sin caché               130.5    129.8    144.1     7663
+  verificar cert, 1er contacto            131.2    130.5    145.2     7622
+    · HashedId8 del cert (SHA-256)          0.6      0.5      0.6  1666667
+    · validar cert (firma AA+punto)        72.4     72.0     83.4    13812
+
+=== TAMAÑO Y TIEMPO EN EL AIRE (802.11p, 10 MHz, 6 Mb/s, +80 B de cabeceras inferiores) ===
+  digest       mensaje seguro= 288 B  trama= 368 B  aire=   536 µs
+  certificado  mensaje seguro= 413 B  trama= 493 B  aire=   704 µs
+  El certificado añade 125 B (+43 % de mensaje, +31 % de tiempo en el aire)
+
+=== ESCALABILIDAD (CBR = N·f·t_aire; CPU = 1 núcleo dedicado solo a verificar) ===
+  política                     f  CBR/veh N canal@0.6 N canal@1   N CPU  limita
+  siempre digest               1   0.054%        1119      1866   18622  canal
+  siempre cert (caché)         1   0.070%         852      1420   18382  canal
+  siempre cert (sin caché)     1   0.070%         852      1420    7663  canal
+  ETSI 1 cert/s (caché)        1   0.070%         852      1420   18382  canal
+  siempre digest              10   0.536%         112       187    1862  canal
+  siempre cert (caché)        10   0.704%          85       142    1838  canal
+  siempre cert (sin caché)    10   0.704%          85       142     766  canal
+  ETSI 1 cert/s (caché)       10   0.553%         109       181    1860  canal
+```
+
 ## Notebook
 Ver [`notebooks/demo_pruebas.ipynb`](notebooks/demo_pruebas.ipynb)
