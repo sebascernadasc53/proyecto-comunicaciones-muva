@@ -11,10 +11,24 @@ procedimientos sobre NIST P-256:
     variante ECDSA* de Antipa et al. (2005) en la que el receptor dispone del punto R_i completo
     (IEEE 1609.2 permite enviar r como punto comprimido: EccP256CurvePoint compressed-y-0/1):
         (Σ z_i·e_i·w_i)·G + Σ_i (z_i·r_i·w_i)·Q_i − Σ_i z_i·R_i  ==  O
-    con w_i = s_i⁻¹ mod n, z_1 = 1 y z_i aleatorios de 128 bits (probabilidad de aceptar un lote
-    con alguna firma falsa ≤ 2⁻¹²⁸). La suma multiescalar se hace con el método de cubos de
-    Pippenger; si varios mensajes del lote son del mismo emisor sus coeficientes de Q se suman.
-    Cada R_i comprimido cuesta además una raíz cuadrada en F_p (exponenciación, ~ 266 M).
+    con w_i = s_i⁻¹ mod n, z_1 = 1 y, para i ≥ 2, z_i elegidos por el receptor de forma uniforme e
+    independiente en {1, …, 2¹²⁸ − 1} (ver `coeficiente_lote`). La suma multiescalar se hace con
+    el método de cubos de Pippenger; si varios mensajes del lote son del mismo emisor sus
+    coeficientes de Q se suman. Cada R_i comprimido cuesta además una raíz cuadrada en F_p
+    (exponenciación, ~ 266 M).
+
+Cota de aceptación falsa. P-256 tiene orden primo n (cofactor 1) y `decompress` comprueba que R_i
+está en la curva, así que el error D_i de una firma inválida (el término que deja de anularse) es
+un punto ≠ O de orden n. Si la firma j ≥ 2 es inválida, fijados todos los demás coeficientes la
+ecuación se cumple para, como mucho, un valor de z_j mod n; como 2¹²⁸ < n, los 2¹²⁸ − 1 valores
+posibles son distintos mod n y la probabilidad de aceptar es ≤ 1/(2¹²⁸ − 1) ≈ 2⁻¹²⁸. Si la única
+firma inválida es la 1 (z_1 = 1), la suma es D_1 ≠ O y el lote se rechaza siempre. (Hasta el
+10/12/2026 se usaba `getrandbits(128) | 1`: solo 2¹²⁷ valores impares, cota 2⁻¹²⁷.)
+
+Punto R. ECDSA define r = x(R) mod n, y en P-256 n < p, así que x(R) puede valer r o r + n
+(esto último con probabilidad ≈ (p − n)/p ≈ 2⁻¹²⁸). Por eso el receptor descomprime el punto
+a partir de la coordenada x transmitida (`Firma.xR`, que es lo que lleva un EccP256CurvePoint
+compressed-y-0/1 en `rSig`), no a partir de r, y comprueba después que x(R) mod n == r.
 
 La unidad de coste es la multiplicación en F_p (M), contando un cuadrado como una multiplicación.
 El cociente  M_individual · n / M_lote(n)  es la aceleración teórica por lotes de la parte de curva
@@ -266,6 +280,7 @@ class Firma:
     q: tuple          # clave pública del emisor (afín)
     R: tuple | None = None        # punto R completo (si se transmite, como en ECDSA*)
     y_bit: int | None = None      # paridad de y de R (forma comprimida de 1609.2)
+    xR: int | None = None         # coordenada x de R transmitida (r o r + n); None => se supone r
 
 
 _FB = None
@@ -292,6 +307,20 @@ def verificar_individual(f: Firma) -> bool:
     return mul(f.r, mul(Z, Z)) == X1 % P or (f.r + N < P and mul(f.r + N, mul(Z, Z)) == X1 % P)
 
 
+Z_BITS = 128
+
+
+def coeficiente_lote(rng) -> int:
+    """z uniforme en {1, …, 2^128 − 1}: 2^128 − 1 valores distintos mod n (2^128 < n)."""
+    return rng.randrange(1, 1 << Z_BITS)
+
+
+def x_de_R(f: "Firma") -> int:
+    """Coordenada x de R tal como llega en rSig. Si no se dio, se supone x(R) = r (falla en el
+    caso x(R) = r + n, que solo se puede resolver con la x completa)."""
+    return f.r if f.xR is None else f.xR
+
+
 def verificar_lote(firmas, rng=random.SystemRandom(), descomprimir=True) -> bool:
     """Prueba de exponentes pequeños sobre la ecuación de ECDSA* (R_i conocidos)."""
     g_coef = 0
@@ -300,10 +329,21 @@ def verificar_lote(firmas, rng=random.SystemRandom(), descomprimir=True) -> bool
     for i, f in enumerate(firmas):
         if not (0 < f.r < N and 0 < f.s < N):
             return False
-        R = decompress(f.r, f.y_bit) if descomprimir else f.R
+        if descomprimir:
+            x = x_de_R(f)
+            if not 0 <= x < P:
+                return False
+            try:
+                R = decompress(x, f.y_bit)
+            except ValueError:
+                return False
+        else:
+            R = f.R
+            if R is None or not on_curve(R):
+                return False
         if R[0] % N != f.r:
             return False
-        z = 1 if i == 0 else rng.getrandbits(128) | 1
+        z = 1 if i == 0 else coeficiente_lote(rng)
         w = pow(f.s, -1, N)
         g_coef = (g_coef + z * f.e * w) % N
         q_coef[f.q] = (q_coef.get(f.q, 0) + z * f.r * w) % N
@@ -339,19 +379,48 @@ def firmas_reales(n, emisores=None, payload=b"CAM" * 66, seed=1):
         h = hashlib.sha256(msg).digest()
         r, s = utils.decode_dss_signature(claves[j].sign(h, ec.ECDSA(utils.Prehashed(hashes.SHA256()))))
         e = int.from_bytes(h, "big")
-        out.append(Firma(e, r, s, pubs[j], y_bit=_paridad_R(e, r, s, pubs[j])))
+        R = _punto_R(e, r, s, pubs[j])
+        out.append(Firma(e, r, s, pubs[j], y_bit=R[1] & 1, xR=R[0]))
     return out
 
 
-def _paridad_R(e, r, s, q):
+def _punto_R(e, r, s, q):
     """El firmante conoce R = k·G; aquí, sin acceso a k, se recupera fuera de la medición."""
     guardado = CNT.m
     w = pow(s, -1, N)
     R = to_affine(add(fixed_base().mul(e * w % N), var_mul(r * w % N, q)))
     CNT.m = guardado
-    return R[1] & 1
+    return R
+
+
+def _paridad_R(e, r, s, q):
+    return _punto_R(e, r, s, q)[1] & 1
+
+
+def firma_con_x_mayor_que_n(seed=7):
+    """Construye una firma ECDSA P-256 válida (para una clave pública Q sin clave privada conocida)
+    cuyo R tiene x(R) ≥ n, es decir, r = x(R) − n. Sirve para probar el caso borde que con firmas
+    reales solo ocurre con probabilidad ≈ 2⁻¹²⁸.
+    Se elige R con x en [n, p), un s y un e cualesquiera, y se despeja Q = u2⁻¹·(R − u1·G)."""
+    rng = random.Random(seed)
+    guardado = CNT.m
+    while True:
+        x = N + rng.randrange(P - N)
+        rhs = (x * x * x + A * x + B) % P
+        y = pow(rhs, (P + 1) // 4, P)
+        if y * y % P == rhs:
+            break
+    R = (x, y)
+    r = x - N
+    s = rng.randrange(1, N)
+    e = rng.randrange(1, N)
+    w = pow(s, -1, N)
+    u1, u2 = e * w % N, r * w % N
+    Q = to_affine(var_mul(pow(u2, -1, N), to_affine(add((R[0], R[1], 1), neg(fixed_base().mul(u1))))))
+    CNT.m = guardado
+    return Firma(e, r, s, Q, y_bit=y & 1, xR=x)
 
 
 def alterar(f: Firma, bit=0) -> Firma:
     """Copia de la firma con el hash del mensaje alterado en un bit."""
-    return Firma(f.e ^ (1 << bit), f.r, f.s, f.q, f.R, f.y_bit)
+    return Firma(f.e ^ (1 << bit), f.r, f.s, f.q, f.R, f.y_bit, f.xR)

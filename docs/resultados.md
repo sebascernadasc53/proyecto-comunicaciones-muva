@@ -1,5 +1,7 @@
 # Resultados
 
+> **Trazabilidad:** la tabla de [Origen de cada cifra](#origen-de-cada-cifra), al final, indica para cada tabla el comando, la máquina, la fecha y el fichero de datos que la generó. Las afirmaciones normativas, con cláusula y página, están en [`referencias_normativas.md`](referencias_normativas.md).
+
 > **Nota:** todos los resultados de este documento se obtuvieron ejecutando los scripts de `src/` desde la terminal, como se indica en el README. **No se tomó ningún resultado del notebook** `notebooks/demo_pruebas.ipynb`, que solo sirve para una demostración rápida (con menos repeticiones) y no guarda figuras ni datos en `docs/`.
 
 ## Test 1: Firma y verificación
@@ -76,6 +78,7 @@ las dos máquinas (~10-11x firmando, ~4x verificando), aunque las cifras absolut
   código optimizado específico (`ecp_nistz256`, con ensamblador y tablas precalculadas para la firma),
   mientras que Brainpool usa la aritmética genérica de curvas en campos primos. Por eso la firma, que
   aprovecha las tablas precalculadas del punto base, gana mucho más en P-256 que la verificación.
+- **Qué compara exactamente el contraste con OpenSSL.** `cryptography` usa OpenSSL como motor criptográfico, así que no es una implementación totalmente independiente: lo que se contrasta es la *medición* (el bucle de Python, el temporizador y la mediana) frente a la herramienta de medida de OpenSSL. Además las operaciones no son idénticas: `openssl speed` firma y verifica un resumen fijo, mientras que el script construye el mensaje, calcula dos SHA-256 y codifica r y s en cada llamada. Por eso sirve para descartar errores de orden de magnitud y estimar la sobrecarga de Python, no como validación independiente de la implementación ECDSA.
 - Python y `openssl speed` quedan entre 0.78x y 0.98x en el equipo propio (±20 % en la nube), lejos del
   orden de magnitud que obligaría a revisar la medición. La mayor diferencia es la firma P-256 (+6.5 µs,
   22 %): es la sobrecarga fija por llamada (construir el mensaje, dos SHA-256, codificar r/s), que pesa
@@ -226,8 +229,12 @@ Contraste en la nube (4 vCPU): 4,13x con 4 procesos y 2,76x con 4 hilos.
 ### 3. Verificación por lotes
 `cryptography` (y la API de OpenSSL) **no implementan verificación por lotes de ECDSA**, así que se ha modelado. `src/lotes_ecc.py` implementa en Python puro sobre P-256, contando las multiplicaciones en F_p:
 - **Verificación individual** imitando a OpenSSL (`ecp_nistz256`): u1·G con tabla precalculada (ventanas de 7 bits) y u2·Q con ventana con signo de 5 bits. Cuesta ≈ 3 390 multiplicaciones.
-- **Verificación por lotes** con el test de exponentes pequeños de Bellare-Garay-Rabin sobre la ecuación de ECDSA\* (Antipa et al.): (Σ z_i·e_i·w_i)·G + Σ (z_i·r_i·w_i)·Q_i − Σ z_i·R_i = O, con z_i aleatorios de 128 bits y la suma multiescalar con el método de Pippenger. ECDSA estándar solo transmite r = x(R); para conocer R hay que enviar su paridad de y. IEEE 1609.2 lo permite: la firma `EcdsaP256Signature` lleva `rSig` como `EccP256CurvePoint`, que puede ser `x-only` o `compressed-y-0/1`.
-- `test_lotes.py` comprueba con firmas reales de `cryptography` que un lote válido se acepta, que basta una firma alterada en un bit para rechazarlo y que sin z_i aleatorios dos firmas falsas que se compensan pasarían.
+- **Verificación por lotes** con el test de exponentes pequeños de Bellare-Garay-Rabin sobre la ecuación de ECDSA\* (Antipa et al.): (Σ z_i·e_i·w_i)·G + Σ (z_i·r_i·w_i)·Q_i − Σ z_i·R_i = O, con z_1 = 1, z_i uniformes en {1, …, 2¹²⁸ − 1} y la suma multiescalar con el método de Pippenger. ECDSA estándar solo transmite r = x(R) mod n; para conocer R hay que enviar el punto. IEEE 1609.2 lo permite: la firma `EcdsaP256Signature` lleva `rSig` como `EccP256CurvePoint`, que puede ser `x-only` (el entero r) o el punto R `compressed-y-0/1` o sin comprimir, a elección del emisor «to allow for fast verification» (ver [`referencias_normativas.md`](referencias_normativas.md), filas 4 y 5).
+- **Cota de aceptación falsa.** P-256 tiene orden primo n y cofactor 1, y el receptor comprueba que cada R_i está en la curva. Si una firma i ≥ 2 es falsa, deja en la ecuación un error D_i ≠ O de orden n; fijados los demás coeficientes, solo un valor de z_i mod n anula la suma, y como 2¹²⁸ < n los 2¹²⁸ − 1 valores posibles son distintos mod n. Por tanto un lote con alguna firma falsa se acepta con probabilidad ≤ 1/(2¹²⁸ − 1) ≈ 2⁻¹²⁸. Si la única firma falsa es la primera (z_1 = 1), el lote se rechaza siempre. *Corrección del 10/12/2026:* antes se usaba `getrandbits(128) | 1`, que solo da 2¹²⁷ valores impares (cota 2⁻¹²⁷, no 2⁻¹²⁸); ahora se muestrea de forma uniforme.
+- **Caso x(R) = r + n.** En P-256, n < p, así que x(R) puede ser r o r + n (probabilidad ≈ 2⁻¹²⁸ con firmas reales). Como en forma comprimida `rSig` transmite la coordenada x de R y no r, el modelo descomprime R desde esa x y comprueba después que x(R) mod n = r. *Corrección del 10/12/2026:* antes descomprimía desde r y habría rechazado esas firmas válidas. Los cambios de esta fecha no alteran el recuento de operaciones (S(n) idéntica en una ejecución de comprobación).
+- `test_lotes.py` comprueba con firmas reales de `cryptography` que un lote válido se acepta, que basta una firma alterada en un bit para rechazarlo, que sin z_i aleatorios dos firmas falsas que se compensan pasarían, que una firma construida con x(R) = r + n la aceptan `cryptography`, el modelo individual y el lote, y que los z_i no están forzados a ser impares.
+
+> **Qué es medida y qué es modelo.** S(n) es un **recuento teórico** de multiplicaciones en F_p, no un tiempo medido: no se ha ejecutado ninguna verificación por lotes optimizada. La fila «Verificaciones/s» se **deriva** de la mediana medida en el Test 5.1 con la ley de Amdahl, t(n) = t_resto + t_ECDSA / S(n), con t_resto = 5,2 µs (parseo y hash, medido) y t_ECDSA = 75,1 − 5,2 µs. Por ejemplo, para n = 64: 5,2 + 69,9 / 2,03 ≈ 39,6 µs → ≈ 25 200 ver/s. Es una estimación del máximo alcanzable, no un rendimiento observado; una implementación real tendría además costes que el recuento no ve (inversos, memoria, aleatoriedad).
 
 La aceleración S(n) es un recuento de operaciones y no depende de la máquina (sale igual en los dos equipos); la fila de verificaciones/s sí, porque aplica S(n) al tiempo medido (Amdahl).
 
@@ -239,7 +246,7 @@ La aceleración S(n) es un recuento de operaciones y no depende de la máquina (
 | Verificaciones/s en 1 núcleo, equipo propio | 7 181 | 16 535 | 19 425 | 22 454 | **25 216** | 30 843 | 33 426 | 39 831 |
 | Verificaciones/s en 1 núcleo, nube | 6 754 | 15 810 | 18 936 | 22 050 | 24 933 | 31 064 | 33 926 | 41 286 |
 
-- El lote solo compensa a partir de **n ≈ 8**. Con n = 64 la parte ECDSA va 2,0x más rápida y la verificación completa **1,89x** en el equipo propio (1,96x en la nube: allí el parseo pesa menos). Está en línea con la literatura: Das, Karati et al. (2012) obtienen como máximo ~1,7-2x con firmas de emisores distintos (lotes de hasta 8, solo con r) y más de 6x si todas son del mismo emisor. Ed25519, diseñado para lotes, logra ~2x con lotes de 64 (Bernstein et al., 2011).
+- El lote solo compensa a partir de **n ≈ 8**. Con n = 64 la parte ECDSA va 2,0x más rápida y la verificación completa **1,89x** en el equipo propio (1,96x en la nube: allí el parseo pesa menos). Está en línea con la literatura: Karati, Das et al. (2012) obtienen como máximo ~1,7-2x con firmas de emisores distintos (lotes de hasta 8, solo con r) y más de 6x si todas son del mismo emisor. Ed25519, diseñado para lotes, logra ~2x con lotes de 64 (Bernstein et al., 2011).
 - La **descompresión de R** (una raíz cuadrada en F_p, ~270 multiplicaciones por firma) se come buena parte de la ganancia: enviar R sin comprimir (+32 B por mensaje) daría 2,46x con n = 64, a cambio de más ocupación del canal.
 - **Latencia**: el canal entrega como mucho ~1 120 mensajes/s (CBR 0,6), así que un lote de 64 tarda 57 ms en llenarse (+2,5 ms de cálculo). Con un presupuesto de 100 ms por CAM, n = 64 es el mayor lote razonable.
 - **Firmas inválidas**: si el lote falla hay que encontrar las culpables (búsqueda binaria). Con n = 64 el lote deja de compensar con solo **~0,7 % de mensajes inválidos**, y con un 10 % cuesta 3,6x más que verificar uno a uno. Un atacante que inyecte firmas falsas anula la ventaja: hace falta volver a la verificación individual cuando sube la tasa de fallos.
@@ -263,3 +270,17 @@ Conclusiones:
 - **Con P-256, un núcleo verifica los mensajes de ~1 330 vehículos a 10 Hz** (1 270 en la nube), más que los que caben físicamente en una intersección en atasco (~1 030 en 300 m). Con Brainpool o sin caché de certificados, un núcleo solo atiende 315-544 vehículos a 10 Hz: en un atasco harían falta 2-4 núcleos.
 - **El límite real es el canal**: un canal ITS-G5 solo transporta ~1 120 mensajes/s con CBR 0,6 (~1 870 saturado), es decir, 112 vehículos a 10 Hz. Verificar esa tasa ocupa el 8,4 % de un núcleo con P-256, el 20,5 % sin caché y el 35,5 % con Brainpool. DCC reduce f mucho antes de que la CPU sea el cuello de botella.
 - La CPU puede pasar a ser el límite con varios canales, C-V2X (más capacidad radio), hardware embebido más lento que estos equipos (una OBU con un procesador ARM de bajo consumo puede ser varias veces más lenta; no se ha medido) o si la CPU es compartida con otras tareas (ρ < 1). Para esos casos, **paralelizar con procesos** es la opción sencilla, aunque en el equipo propio satura en ~4,5x; los **lotes** dan ~1,9x adicionales en el mejor caso, pero exigen enviar R comprimido, añaden latencia y son frágiles ante firmas inválidas. Otras opciones, no evaluadas aquí, son un acelerador criptográfico hardware y la verificación bajo demanda (verificar solo los mensajes que la aplicación va a usar).
+
+## Origen de cada cifra
+
+| Tabla o cifra | Comando | Máquina | Fecha | Datos guardados |
+|---|---|---|---|---|
+| Test 1 | `python src/test_basic.py` | Equipo propio | — | Solo salida en pantalla |
+| Test 2 y Test 3, equipo propio | `python src/bench.py 5000` | Equipo propio (i7-13700H, Windows 11, Python 3.13.15, cryptography 50.0.2, `openssl` 3.6.1) | ver historial de `docs/resultados.md` | Salida en pantalla copiada aquí; histogramas `docs/figuras/hist_p256.png` y `hist_bp256.png`. No se guardó JSON |
+| Test 3, nube | `python src/bench.py 5000` | Contenedor en la nube (4 vCPU, Linux, Python 3.13.18, cryptography 50.0.1, `openssl` 3.0.13) | 01/12/2026 | Solo salida en pantalla |
+| Test 4, equipo propio y nube | `python src/test_cert.py`, `python src/bench_cert.py 5000` | Las dos anteriores | 01-02/12/2026 | Solo salida en pantalla |
+| Test 5, equipo propio (tablas 1-4 y figuras `escalabilidad_*.png`) | `python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad.json` | Equipo propio | 02/12/2026 | `docs/datos/escalabilidad.json` |
+| Test 5, nube | `python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad_nube.json` | Contenedor en la nube (4 vCPU Xeon 2,1 GHz) | 01/12/2026 | `docs/datos/escalabilidad_nube.json` |
+| Notebook | `notebooks/demo_pruebas.ipynb` | Cualquiera | — | No es fuente de ninguna cifra publicada: es una demostración con menos repeticiones |
+
+Las tablas de los Tests 2-4 no tienen JSON asociado: si se repiten, conviene lanzar `bench.py` con `--json=` para dejar constancia. Las cifras de la memoria salen de estas mismas ejecuciones del equipo propio.

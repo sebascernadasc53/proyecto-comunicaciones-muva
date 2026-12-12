@@ -40,7 +40,8 @@ H4  Paralelo: mensajes independientes repartidos entre procesos/hilos sin coste 
     efecto de turbo, SMT y caché compartida de este equipo), acotada a K por prudencia.
 H5  Lotes: no implementado en OpenSSL; aceleración teórica S(n) = n·M_ind / M_lote(n) contada en
     multiplicaciones de F_p (lotes_ecc.py), variante ECDSA* con R comprimido (1609.2 permite enviar
-    r como punto comprimido), z_i de 128 bits, emisores distintos en el lote, todas las firmas
+    r como punto comprimido; R se descomprime desde la x de rSig, que puede ser r o r + n), z_i
+    uniformes en [1, 2^128), emisores distintos en el lote, todas las firmas
     válidas. Se aplica solo a la parte ECDSA del tiempo medido: t(n) = t_resto + t_ecdsa / S(n).
 H6  Canal: un canal ITS-G5 de 10 MHz a 6 Mb/s, CBR de referencia 0,6 (ver canal.py).
 H7  Ocupación física: radio de alcance R, accesos × sentidos × carriles, un vehículo cada d metros
@@ -209,7 +210,7 @@ def modelo_lotes(batch_max=BATCH_MAX):
     for n in tam:
         lote = firmas[:n]
         for R in lote:                         # para la variante con R completo (sin comprimir)
-            R.R = L.decompress(R.r, R.y_bit)
+            R.R = L.decompress(L.x_de_R(R), R.y_bit)
         ok1, m1 = L.contar(L.verificar_lote, lote)
         ok2, m2 = L.contar(L.verificar_lote, lote, descomprimir=False)
         assert ok1 and ok2
@@ -427,7 +428,7 @@ def figuras(res):
     a1.plot(L["n"], L["ganancia_total"], "k--",
             label="ganancia total (Amdahl, medido + modelo)")
     a1.scatter([8], [1.7], marker="*", s=120, color="tab:red", zorder=5,
-               label="Das et al. 2012 (solo r, emisores distintos, t ≤ 8)")
+               label="Karati et al. 2012 (solo r, emisores distintos, t ≤ 8)")
     a1.scatter([64], [2.0], marker="P", s=90, color="tab:purple", zorder=5,
                label="Ed25519, lote de 64 (Bernstein et al. 2011)")
     a1.axhline(1, color="0.5", lw=0.8)
