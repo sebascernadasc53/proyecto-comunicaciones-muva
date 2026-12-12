@@ -212,3 +212,20 @@ Memoria: añadir un glosario de siglas y acrónimos; añadir un formulario expli
 README y carpeta data/: en vez de explicar por qué no hay una carpeta data/, incluir en la carpeta un pequeño documento explicando cómo se generan los mensajes CAM, las claves y los certificados sintéticos.
 ```
 Resultado: glosario y formulario al final de la memoria (6 páginas en total) y `data/README.md`. El comando de ejemplo de `data/README.md` se ejecutó y da 131 B de certificado y 413 B de mensaje, como indica el texto.
+
+#### Revisión G3: sensibilidad del canal
+Fecha: 12/12/2026
+
+Herramienta: Claude Code (sesión en la nube con acceso al repositorio)
+
+Contexto: revisión G3 (versión 9ae7eae), punto «Hipótesis del canal»: el número de vehículos por canal depende del CBR de referencia y de la carga útil supuesta (200 B).
+
+Prompt:
+```
+Inicia un nuevo hilo para esto: Revisa estos comentarios: [texto de la revisión G3]
+```
+Después: «No abras un PR», «Y tampoco modifiques el repo» (el trabajo se dejó en la carpeta del proyecto) y, una vez fusionado el PR #8, «Ahora puedes modificar el repositorio, abre una PR con los cambios».
+
+Resultado: `src/sensibilidad_canal.py` (sin medidas nuevas: reutiliza `docs/datos/escalabilidad.json` y `canal.py`), `docs/datos/sensibilidad_canal.json`, sección en `resultados.md`, párrafo y tabla en la memoria (sigue en 6 páginas) y fila en el README. Con CAM de 100-300 B y CBR 0,4-1,0 el canal admite 60-245 vehículos a 10 Hz y, en el peor caso, verificar ocupa el 18 % de un núcleo con P-256 y el 78 % con Brainpool.
+Comprobación de la IA: el caso base reproduce las cifras ya publicadas (1 119 mensajes/s, 112 vehículos, 8,4 % y 35,5 %); se ejecutó también con los datos de la nube; la memoria se compiló con pdflatex y tiene 6 páginas.
+Pendiente: los datos de portada (`\autores`, `\institucion`) siguen marcados en rojo.
