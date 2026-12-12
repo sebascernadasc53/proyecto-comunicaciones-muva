@@ -271,6 +271,30 @@ Conclusiones:
 - **El límite real es el canal**: un canal ITS-G5 solo transporta ~1 120 mensajes/s con CBR 0,6 (~1 870 saturado), es decir, 112 vehículos a 10 Hz. Verificar esa tasa ocupa el 8,4 % de un núcleo con P-256, el 20,5 % sin caché y el 35,5 % con Brainpool. DCC reduce f mucho antes de que la CPU sea el cuello de botella.
 - La CPU puede pasar a ser el límite con varios canales, C-V2X (más capacidad radio), hardware embebido más lento que estos equipos (una OBU con un procesador ARM de bajo consumo puede ser varias veces más lenta; no se ha medido) o si la CPU es compartida con otras tareas (ρ < 1). Para esos casos, **paralelizar con procesos** es la opción sencilla, aunque en el equipo propio satura en ~4,5x; los **lotes** dan ~1,9x adicionales en el mejor caso, pero exigen enviar R comprimido, añaden latencia y son frágiles ante firmas inválidas. Otras opciones, no evaluadas aquí, son un acelerador criptográfico hardware y la verificación bajo demanda (verificar solo los mensajes que la aplicación va a usar).
 
+### Sensibilidad a las hipótesis del canal
+El número de vehículos por canal depende de dos hipótesis sin valor normativo: la carga útil del CAM (200 B) y el CBR de referencia (0,6). `src/sensibilidad_canal.py` las varía (100/200/300 B y CBR 0,4/0,6/1,0) con las verificaciones/s ya medidas (`docs/datos/escalabilidad.json`) y el modelo de capa física de `canal.py`; no mide nada nuevo. Supone que el coste de verificar no depende de la carga útil (solo cambia el SHA-256 de los datos, menos de 1 µs por cada 100 B frente a ~75 µs de ECDSA). *Holgura* = V / mensajes/s del canal: cuántas veces más lento tendría que ser el equipo para que la CPU pasase a ser el límite. Equipo propio, un núcleo, mensaje con digest:
+
+| Carga útil (B) | Mensaje (B) | CBR | Mensajes/s del canal | N canal a 10 Hz | CPU P-256 | CPU Brainpool | Holgura P-256 | Holgura Brainpool |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 188 | 0,4 | 980 | 98 | 7,4 % | 31,1 % | 13,6x | 3,2x |
+| 100 | 188 | 0,6 | 1471 | 147 | 11,0 % | 46,7 % | 9,1x | 2,1x |
+| 100 | 188 | 1,0 | 2451 | 245 | 18,4 % | 77,8 % | 5,4x | 1,3x |
+| 200 | 288 | 0,4 | 746 | 75 | 5,6 % | 23,7 % | 17,8x | 4,2x |
+| 200 **(base)** | 288 | 0,6 | 1119 | 112 | 8,4 % | 35,5 % | 11,9x | 2,8x |
+| 200 | 288 | 1,0 | 1866 | 187 | 14,0 % | 59,2 % | 7,1x | 1,7x |
+| 300 | 388 | 0,4 | 595 | 60 | 4,5 % | 18,9 % | 22,4x | 5,3x |
+| 300 | 388 | 0,6 | 893 | 89 | 6,7 % | 28,3 % | 14,9x | 3,5x |
+| 300 | 388 | 1,0 | 1488 | 149 | 11,2 % | 47,2 % | 8,9x | 2,1x |
+
+- El canal admite entre **60 y 245 vehículos a 10 Hz** según la combinación (112 en el caso base).
+- En el peor caso para la CPU (CAM de 100 B y canal saturado, 2 451 mensajes/s), verificar ocupa el **18 % de un núcleo con P-256** y el **78 % con Brainpool**: la conclusión «el límite es el canal» se mantiene en las 9 combinaciones, aunque con Brainpool el margen baja a 1,3 veces.
+- Con los datos de la nube el resultado es el mismo (peor caso: 19 % con P-256, 71 % con Brainpool).
+
+```
+python src\sensibilidad_canal.py --json=docs\datos\sensibilidad_canal.json
+python src\sensibilidad_canal.py --datos=docs\datos\escalabilidad_nube.json
+```
+
 ## Origen de cada cifra
 
 | Tabla o cifra | Comando | Máquina | Fecha | Datos guardados |

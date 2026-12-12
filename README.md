@@ -9,7 +9,7 @@ Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 | `src/` | Código: emisor, receptor, certificados, benchmarks, modelo de escalabilidad y pruebas |
 | `notebooks/` | `demo_pruebas.ipynb`, demostración rápida de todas las pruebas |
 | `docs/` | Memoria (`memoria.tex`/`.pdf`), resultados, bitácora de IA, guion de la exposición y trazabilidad normativa |
-| `docs/datos/` | Resultados en JSON de `escalabilidad.py` (equipo propio y nube) |
+| `docs/datos/` | Resultados en JSON de `escalabilidad.py` (equipo propio y nube) y de `sensibilidad_canal.py` |
 | `docs/figuras/` | Figuras de la memoria |
 
 No se usa ningún dataset externo: los mensajes CAM, las claves y los certificados son sintéticos y los generan los scripts en cada ejecución. [`data/README.md`](data/README.md) explica cómo se generan. Los resultados medidos están en `docs/datos/` y en [`docs/resultados.md`](docs/resultados.md), que indica al final qué comando, máquina y fecha produjo cada tabla.
@@ -73,6 +73,7 @@ Todos los comandos se lanzan **desde la raíz del repositorio** (la carpeta `pro
 | `src\bench_cert.py` | Test 4: benchmark de digest frente a certificado y carga de canal | < 1 min | Ninguno (solo pantalla) |
 | `src\test_lotes.py` | Test 5: pruebas del modelo de verificación por lotes | segundos | Ninguno (solo pantalla) |
 | `src\escalabilidad.py` | Test 5: modelo de escalabilidad, paralelo y lotes | ~1 min | **`docs\figuras\escalabilidad_nmax.png`**, **`escalabilidad_paralelo.png`** y **`escalabilidad_lotes.png`** (por defecto); JSON solo con `--json` |
+| `src\sensibilidad_canal.py` | Test 5: sensibilidad del límite del canal a la carga útil (100-300 B) y al CBR (0,4-1,0) | segundos | Ninguno (solo pantalla); JSON solo con `--json` |
 | `docs\memoria.tex` | Memoria en LaTeX | segundos | **`docs\memoria.pdf`** |
 
 Los módulos `src\sender.py`, `src\receiver.py`, `src\v2x_common.py`, `src\certificados.py`, `src\canal.py` y `src\lotes_ecc.py` no se ejecutan directamente: los importan los scripts anteriores.
@@ -166,6 +167,13 @@ python src\escalabilidad.py 5000 --workers=8 --rho=0.5                  # hasta 
 python src\escalabilidad.py 5000 --seconds=3 --batch-max=256            # duración de cada medida en paralelo; mayor lote
 python src\escalabilidad.py --quick --fig-dir=salida\figuras            # figuras en .\salida\figuras\
 python src\escalabilidad.py --quick --no-plots                          # sin figuras
+```
+
+Sensibilidad a las hipótesis del canal (`src\sensibilidad_canal.py`): no mide nada, reutiliza las verificaciones/s de `docs\datos\escalabilidad.json` y varía la carga útil del CAM (100, 200, 300 B) y el CBR de referencia (0,4, 0,6, 1,0).
+
+```
+python src\sensibilidad_canal.py --json=docs\datos\sensibilidad_canal.json
+python src\sensibilidad_canal.py --datos=docs\datos\escalabilidad_nube.json   # con los datos de la nube
 ```
 
 **Dónde se guardan los resultados:**
