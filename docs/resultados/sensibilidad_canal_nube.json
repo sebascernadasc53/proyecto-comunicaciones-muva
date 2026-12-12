@@ -1,5 +1,5 @@
 {
-  "fuente": "salida/escalabilidad.json",
+  "fuente": "docs/resultados/escalabilidad_nube.json",
   "V": {
     "P-256": 12661.753906151082,
     "Brainpool": 3194.367690887427

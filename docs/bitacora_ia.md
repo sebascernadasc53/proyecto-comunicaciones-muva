@@ -241,7 +241,7 @@ Inicia un nuevo hilo para esto: Quiero que ejecutes todas las pruebas de nuevo p
 ```
 
 Resultado:
-Ver: [`resultados_nube.md`](resultados_nube.md)
+Ver: [`resultados_nube.md`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/blob/98186cf/docs/resultados_nube.md) (versión de ese momento; después se fusionó en `resultados.md`)
 
 #### Resultados equipo propio
 
@@ -251,7 +251,7 @@ Ejecuté las pruebas en mi equipo, puse los resultados en `resultados_pc.md` rev
 ```
 Problemas encontrados:
 - Claude avisa que faltaba una prueba
-- Detecta un error de explicación en [`resultados_pc.md`](resultados_pc.md)
+- Detecta un error de explicación en [`resultados_pc.md`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/blob/98186cf/docs/resultados_pc.md) (versión de ese momento; después se fusionó en `resultados.md`)
 - Se encontraron diferencias significativas en los resultados.
 
 A raiz de lo último se inició una conversación para descubrir la causa de la diferencia:

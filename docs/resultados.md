@@ -1,5 +1,9 @@
 # Resultados
 
+**Última actualización: 12/12/2026.** Todas las cifras proceden de dos ejecuciones completas hechas ese día: el **equipo propio** (portátil Intel Core i7-13700H, Windows 11, Python 3.13.15, `cryptography` 50.0.2 con OpenSSL 4.0.3, modo de energía «Equilibrado») y un **contenedor en la nube** como contraste (Intel Xeon 2,1 GHz, 4 vCPU, Linux, Python 3.13.18, `cryptography` 50.0.2 con OpenSSL 4.0.3). Los datos están en [`docs/resultados/`](resultados/).
+
+> **Hallazgo: el modo de energía de Windows cambia las cifras absolutas.** En el portátil, el modo «Ahorro de energía» hace la verificación P-256 un ~40 % más lenta (75,1 µs frente a 53,1 µs en «Equilibrado», comprobado con `bench.py 2000 --curve=p256`), dispara la cola (p95 de 138,7 µs frente a 56,1 µs) y vuelve inestable `openssl speed` (6 351 verificaciones/s frente a 19 241, de modo que el cociente Python/OpenSSL sale 2,10x). En cambio, tener otras aplicaciones abiertas sin usarlas (navegador, aplicación de Claude) no influye. Los cocientes entre casos (Brainpool/P-256, certificado/digest) no dependen del modo. Por eso los benchmarks deben ejecutarse en «Equilibrado» o «Máximo rendimiento» y, en un portátil, con el cargador conectado.
+
 > **Trazabilidad:** la tabla de [Origen de cada cifra](#origen-de-cada-cifra), al final, indica para cada tabla el comando, la máquina, la fecha y el fichero de datos que la generó. Las afirmaciones normativas, con cláusula y página, están en [`referencias_normativas.md`](referencias_normativas.md).
 
 > **Nota:** todos los resultados de este documento se obtuvieron ejecutando los scripts de `src/` desde la terminal, como se indica en el README. **No se tomó ningún resultado del notebook** `notebooks/demo_pruebas.ipynb`, que solo sirve para una demostración rápida (con menos repeticiones) y no guarda figuras ni datos en `docs/`.
@@ -39,7 +43,7 @@ Ejecución de `src\bench.py 5000` (por defecto mide las dos curvas; `--curve=p25
 - Referencia independiente: `openssl speed -seconds 3 ecdsap256 ecdsabrp256r1`.
 
 ### Resultados en el equipo propio
-Entorno: `openssl` de línea de comandos 3.6.1; `cryptography` 50.0.2 (trae su propio OpenSSL 4.0.3). Ejecución del 12/12/2026, datos en `docs/datos/bench.json`.
+Entorno: `openssl` de línea de comandos 3.6.1; `cryptography` 50.0.2 (trae su propio OpenSSL 4.0.3). Datos en `docs/resultados/bench.json`.
 
 | Curva | Operación | Mediana (µs) | p5 (µs) | p95 (µs) | op/s (mediana) | openssl speed (op/s) | Python ÷ openssl |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -53,27 +57,21 @@ Cociente Brainpool / P-256 (medianas): firmar 10.64x, verificar 4.19x.
 Los histogramas de esta ejecución (firma arriba, verificación abajo) están en `docs/figuras/hist_p256.png`
 y `docs/figuras/hist_bp256.png`; `bench.py` los regenera en cada ejecución.
 
-**Ejecuciones anteriores en el mismo equipo.** Hasta el 12/12/2026 la referencia era una ejecución un ~40 % más lenta
-(P-256 firmar 30.0 µs y verificar 74.9 µs; Brainpool 328.6 y 314.2 µs; p95 de P-256 al verificar 85.8 µs).
-`openssl speed` bajó en la misma proporción en aquella ejecución (13 588 frente a 19 201 verificaciones/s de P-256),
-así que la diferencia se debe al estado del equipo y no a la medición. No basta con tener otras aplicaciones abiertas: el 12/12/2026, con el navegador y la aplicación de Claude abiertos, `bench.py 2000 --curve=p256` dio 53,1 µs al verificar (19 241 op/s en `openssl speed`), igual que sin ellos. **La causa es el modo de energía de Windows:** aquella ejecución se hizo en «Ahorro de energía» y la del 12/12/2026 en «Equilibrado». Comprobado ese mismo día: con «Ahorro de energía», `bench.py 2000 --curve=p256` dio 30,1 µs al firmar y **75,1 µs al verificar** (p95 138,7 µs), las mismas medianas que la ejecución anterior, frente a 21,6 y 53,1 µs en «Equilibrado». En ese modo `openssl speed` también se vuelve inestable: dio 41 337 firmas/s pero solo 6 351 verificaciones/s (cociente Python/OpenSSL de 2,10x al verificar), probablemente porque Windows lo pasa a un núcleo de eficiencia o reduce su frecuencia durante la prueba. Por eso los benchmarks deben ejecutarse en «Equilibrado» o «Máximo rendimiento».
-Los cocientes no cambiaron: 10.95x al firmar y 4.19x al verificar, con Python entre 0.78x y 0.98x
-de `openssl speed`. Una ejecución todavía anterior fue más lenta y dispersa (P-256 verificar 108.9 µs, Brainpool
-387.4 µs, p95 de Brainpool hasta 852 µs; cocientes 9.7x y 3.6x). Se toma como referencia la ejecución más limpia,
-la del 12/12/2026, que tiene la menor dispersión de las tres.
+### Contraste: contenedor en la nube
+`openssl` de línea de comandos 3.0.13. Datos en `docs/resultados/bench_nube.json`.
 
-### Contraste: contenedor en la nube (x86_64, 4 vCPU, Linux)
-Python 3.13.18, cryptography 50.0.1 (OpenSSL 4.0.2); `openssl` de línea de comandos 3.0.13.
+| Curva | Operación | Mediana (µs) | p5 (µs) | p95 (µs) | op/s (mediana) | openssl speed (op/s) | Python ÷ openssl |
+|---|---|---:|---:|---:|---:|---:|---:|
+| NIST P-256 | firmar | 28.9 | 25.7 | 40.3 | 34 568 | 42 225 | 0.82x |
+| NIST P-256 | verificar | 79.1 | 71.3 | 100.0 | 12 635 | 12 944 | 0.98x |
+| Brainpool P256r1 | firmar | 310.4 | 278.2 | 411.6 | 3 221 | 3 043 | 1.06x |
+| Brainpool P256r1 | verificar | 312.9 | 281.7 | 380.2 | 3 195 | 3 063 | 1.04x |
 
-| Curva | Operación | Mediana (µs) | p5 (µs) | p95 (µs) | openssl speed (op/s) | Python ÷ openssl |
-|---|---|---:|---:|---:|---:|---:|
-| NIST P-256 | firmar | 26.6 | 26.1 | 35.5 | 43 342 | 0.87x |
-| NIST P-256 | verificar | 75.1 | 73.7 | 96.4 | 13 364 | 1.00x |
-| Brainpool P256r1 | firmar | 282.0 | 253.9 | 378.6 | 2 981 | 1.19x |
-| Brainpool P256r1 | verificar | 300.0 | 280.0 | 531.4 | 3 242 | 1.03x |
-
-Cociente Brainpool / P-256: firmar 10.61x, verificar 3.99x. El cociente entre curvas se mantiene en
-las dos máquinas (~10-11x firmando, ~4x verificando), aunque las cifras absolutas cambien.
+Cociente Brainpool / P-256: firmar 10.73x, verificar 3.95x. El cociente entre curvas se mantiene en
+las dos máquinas (~11x firmando, ~4x verificando), aunque las cifras absolutas cambien: la nube es un
+~40-50 % más lenta que el portátil. En Brainpool Python
+sale algo más rápido que `openssl speed` porque el `openssl` del sistema (3.0.13) es más antiguo que el
+OpenSSL 4.0.3 que trae `cryptography`.
 
 ### Lectura
 - **Brainpool es ~4x más lenta verificando y ~11x más lenta firmando** que P-256. Para un receptor
@@ -84,7 +82,7 @@ las dos máquinas (~10-11x firmando, ~4x verificando), aunque las cifras absolut
   mientras que Brainpool usa la aritmética genérica de curvas en campos primos. Por eso la firma, que
   aprovecha las tablas precalculadas del punto base, gana mucho más en P-256 que la verificación.
 - **Qué compara exactamente el contraste con OpenSSL.** `cryptography` usa OpenSSL como motor criptográfico, así que no es una implementación totalmente independiente: lo que se contrasta es la *medición* (el bucle de Python, el temporizador y la mediana) frente a la herramienta de medida de OpenSSL. Además las operaciones no son idénticas: `openssl speed` firma y verifica un resumen fijo, mientras que el script construye el mensaje, calcula dos SHA-256 y codifica r y s en cada llamada. Por eso sirve para descartar errores de orden de magnitud y estimar la sobrecarga de Python, no como validación independiente de la implementación ECDSA.
-- Python y `openssl speed` quedan entre 0.78x y 0.98x en el equipo propio (±20 % en la nube), lejos del
+- Python y `openssl speed` quedan entre 0.78x y 0.98x en el equipo propio (0.82x-1.06x en la nube), lejos del
   orden de magnitud que obligaría a revisar la medición. La mayor diferencia es la firma P-256 (+4.8 µs,
   22 %): es la sobrecarga fija por llamada (construir el mensaje, dos SHA-256, codificar r/s), que pesa
   más cuanto más rápida es la operación; en verificación la sobrecarga es de solo 1-9 µs (2-4 %).
@@ -107,7 +105,7 @@ python src/bench_cert.py 5000            # opcional: --payload=200
 - **Pruebas** (`test_cert.py`): alterar cualquier bit de un mensaje (digest o certificado, con y sin caché) lo invalida (0 de 6064 alteraciones aceptadas en las cuatro combinaciones); un certificado alterado no entra en la caché; una AA no confiable y un PSID no autorizado se rechazan; tras recibir el certificado una vez, los mensajes con digest verifican.
 
 ### Resultados en el equipo propio (1 hilo, n = 5000, payload = 200 B)
-Entorno: el mismo del Test 3 (`cryptography` 50.0.2). Ejecución del 12/12/2026; salida en [`resultados_pc.md`](resultados_pc.md).
+Entorno: el mismo del Test 3 (`cryptography` 50.0.2). Salida completa en `docs/resultados/bench_cert.txt`.
 
 | Operación | Mediana (µs) | p5 (µs) | p95 (µs) | op/s |
 |---|---:|---:|---:|---:|
@@ -122,22 +120,21 @@ Entorno: el mismo del Test 3 (`cryptography` 50.0.2). Ejecución del 12/12/2026;
 
 Firmar con certificado hace el mismo trabajo criptográfico que firmar con digest (solo cambia qué bytes se concatenan), y en efecto cuestan lo mismo (21,3 y 22,0 µs). Por la misma razón, digest y "certificado con acierto de caché" son indistinguibles (53,7 frente a 54,4 µs): el parseo y el SHA-256 del certificado cuestan <1 µs. Lo que encarece el certificado completo es **validarlo** (una segunda verificación ECDSA, ~2,4x el coste por mensaje), y eso solo ocurre en el primer contacto con cada emisor o si no hay caché.
 
-La ejecución anterior en el mismo equipo fue un ~40 % más lenta (verificar con digest 85,8 µs, sin caché 188,6 µs, cociente 2,2x) y mostraba una diferencia de firma digest/certificado (30,7 frente a 48,3 µs) que era ruido: en esta ejecución desaparece.
+### Contraste: contenedor en la nube
+Salida completa en `docs/resultados/bench_cert_nube.txt`. `openssl speed ecdsap256` en la misma máquina: 23,7 µs firmar y 77,3 µs verificar, coherente con la cifra de Python.
 
-### Contraste: contenedor en la nube (Python 3.13.18, cryptography 50.0.1, Intel Xeon 2.3 GHz)
-`openssl speed ecdsap256` en la misma máquina: 19,3 µs firmar y 60,6 µs verificar, coherente con la cifra de Python.
+| Operación | Mediana (µs) | p5 (µs) | p95 (µs) | op/s |
+|---|---:|---:|---:|---:|
+| Firmar (digest) | 28,5 | 25,5 | 43,2 | 35 097 |
+| Firmar (certificado) | 29,6 | 27,9 | 49,1 | 33 730 |
+| Verificar con digest (certificado en caché) | 89,1 | 75,1 | 121,7 | 11 228 |
+| Verificar con certificado, caché acierta | 91,3 | 79,0 | 129,0 | 10 958 |
+| Verificar con certificado, sin caché | 196,5 | 174,4 | 242,6 | 5 089 |
+| Verificar con certificado, primer contacto | 201,5 | 184,1 | 254,1 | 4 963 |
+| · HashedId8 del certificado (SHA-256) | 0,5 | 0,5 | 0,6 | |
+| · Validar certificado (firma de la AA + descompresión del punto) | 105,5 | 93,9 | 148,2 | |
 
-| Operación | Mediana (µs) | p95 (µs) | op/s |
-|---|---:|---:|---:|
-| Firmar (digest o certificado: igual coste) | 22,2 | 27,7 | ~45 000 |
-| Verificar con digest (certificado en caché) | 63,1 | 79,1 | ~15 800 |
-| Verificar con certificado, caché acierta | 63,9 | 95,5 | ~15 700 |
-| Verificar con certificado, sin caché | 155,2 | 206,3 | ~6 400 |
-| Verificar con certificado, primer contacto | 156,6 | 226,3 | ~6 400 |
-| · HashedId8 del certificado (SHA-256) | 0,4 | 0,4 | |
-| · Validar certificado (firma de la AA + descompresión del punto) | 81,8 | 101,1 | |
-
-Las cifras absolutas son ~15 % peores que en el equipo propio (en la ejecución anterior del equipo propio eran ~25-30 % mejores), pero las proporciones se mantienen: sin caché la verificación cuesta ~2,2-2,5x y el parseo del certificado es despreciable.
+Las cifras absolutas son ~65 % más lentas que en el equipo propio, pero las proporciones se mantienen: sin caché la verificación cuesta 2,21x (2,43x en el equipo propio) y el parseo del certificado es despreciable.
 
 ### Tamaño y tiempo en el aire (no depende de la máquina)
 
@@ -153,13 +150,13 @@ CBR por vehículo = f · t_aire. N canal = vehículos que caben antes de alcanza
 
 | Política | f (Hz) | CBR por vehículo | N canal (CBR 0,6) | N canal (CBR 1) | N CPU (equipo propio) | N CPU (nube) |
 |---|---:|---:|---:|---:|---:|---:|
-| Siempre digest | 1 | 0,054 % | 1119 | 1866 | 18 622 | 15 841 |
-| Siempre certificado (con caché) | 1 | 0,070 % | 852 | 1420 | 18 382 | 15 657 |
-| Siempre certificado (sin caché) | 1 | 0,070 % | 852 | 1420 | 7 663 | 6 445 |
-| Siempre digest | 10 | 0,536 % | 112 | 187 | 1 862 | 1 584 |
-| Siempre certificado (con caché) | 10 | 0,704 % | 85 | 142 | 1 838 | 1 566 |
-| Siempre certificado (sin caché) | 10 | 0,704 % | 85 | 142 | 766 | 645 |
-| ETSI: 1 certificado/s, resto digest (con caché) | 10 | 0,553 % | 109 | 181 | 1 860 | 1 582 |
+| Siempre digest | 1 | 0,054 % | 1119 | 1866 | 18 622 | 11 228 |
+| Siempre certificado (con caché) | 1 | 0,070 % | 852 | 1420 | 18 382 | 10 958 |
+| Siempre certificado (sin caché) | 1 | 0,070 % | 852 | 1420 | 7 663 | 5 089 |
+| Siempre digest | 10 | 0,536 % | 112 | 187 | 1 862 | 1 123 |
+| Siempre certificado (con caché) | 10 | 0,704 % | 85 | 142 | 1 838 | 1 096 |
+| Siempre certificado (sin caché) | 10 | 0,704 % | 85 | 142 | 766 | 509 |
+| ETSI: 1 certificado/s, resto digest (con caché) | 10 | 0,553 % | 109 | 181 | 1 860 | 1 120 |
 
 Conclusiones:
 - Con estas hipótesis **el límite es el canal, no la CPU**, en las dos máquinas: a 10 Hz caben ~85-112 vehículos por canal con CBR 0,6, mientras que un núcleo del equipo propio podría verificar los mensajes de ~1 860 (o ~770 si validase el certificado en cada mensaje).
@@ -180,10 +177,10 @@ Código: `src/escalabilidad.py` (mediciones, modelo y figuras), `src/lotes_ecc.p
 
 ``` bash
 python src/test_lotes.py
-python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad.json   # ~1 min; --quick para una prueba rápida
+python src/escalabilidad.py 5000 --json=docs/resultados/escalabilidad.json   # ~1 min; --quick para una prueba rápida
 ```
 
-Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `escalabilidad_lotes.png`. Las cifras principales son del **equipo propio** (portátil con Intel Core i7-13700H: 6 núcleos de rendimiento con Hyper-Threading + 8 de eficiencia = 20 hilos; Windows 11, Python 3.13.15, cryptography 50.0.2 con OpenSSL 4.0.3; ejecución del 12/12/2026), con los datos completos en `docs/datos/escalabilidad.json`. La ejecución anterior del equipo propio (02/12/2026), un ~40 % más lenta y que se usó hasta el 12/12/2026, se conserva en `docs/datos/escalabilidad_anterior.json`. Como contraste se dan las del contenedor en la nube (4 vCPU Xeon 2,1 GHz, Python 3.13.18, cryptography 50.0.2 con OpenSSL 4.0.3, `openssl speed ecdsap256` = 14 464 verificaciones/s), con los datos completos en `docs/datos/escalabilidad_nube.json`.
+Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `escalabilidad_lotes.png` (con los datos del equipo propio). Datos completos en `docs/resultados/escalabilidad.json` (equipo propio) y `docs/resultados/escalabilidad_nube.json` (nube). El equipo propio tiene 6 núcleos de rendimiento con Hyper-Threading + 8 de eficiencia = 20 hilos.
 
 `test_lotes.py` en el equipo propio: 32 firmas válidas aceptadas y 512 alteraciones de un bit rechazadas; lote de 32 aceptado y sus 32 variantes con una firma alterada rechazadas; firmas compensadas aceptadas con z_i = 1 y rechazadas con z_i aleatorios. OK.
 
@@ -200,15 +197,14 @@ Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `es
 
 | Caso | Mediana (µs) | p5 | p95 | Verificaciones/s | Nube: mediana (µs) |
 |---|---:|---:|---:|---:|---:|
-| P-256, digest | 53,2 | 52,9 | 56,9 | 18 797 | 78,8 |
+| P-256, digest | 53,2 | 52,9 | 56,9 | 18 797 | 79,0 |
 | · parte que no es ECDSA (parseo + 2 SHA-256) | 2,9 | 2,8 | 3,0 | | 2,5 |
-| Brainpool P256r1, digest | 225,9 | 222,2 | 354,3 | 4 427 | 291,2 |
-| P-256, certificado sin caché | 131,2 | 130,3 | 140,5 | 7 622 | 192,2 |
+| Brainpool P256r1, digest | 225,9 | 222,2 | 354,3 | 4 427 | 313,1 |
+| P-256, certificado sin caché | 131,2 | 130,3 | 140,5 | 7 622 | 194,7 |
 
 - Las cifras coinciden con el Test 3 en el mismo equipo (P-256 53,4 µs, Brainpool 223,7 µs) y con `openssl speed` (19 201 verificaciones/s de P-256).
-- Cocientes: Brainpool / P-256 = 4,25x y certificado sin caché / digest = 2,47x (3,70x y 2,44x en la nube).
+- Cocientes: Brainpool / P-256 = 4,25x y certificado sin caché / digest = 2,47x (3,96x y 2,46x en la nube).
 - La parte que no es ECDSA es el 5 % del coste (3 % en la nube): es lo único que los lotes no pueden acelerar.
-- Ejecuciones anteriores en el mismo equipo: la del 02/12/2026 (`escalabilidad_anterior.json`) dio P-256 75,1 µs, Brainpool 317,4 µs y sin caché 183,5 µs, un ~40 % más lentas pero con los mismos cocientes (4,23x y 2,44x); otra anterior dio una mediana de P-256 de 102,8 µs con p5 de 74,7 µs (distribución bimodal). Se atribuyen al estado del equipo (ahorro de energía, carga de fondo, cambios de frecuencia), porque `openssl speed` baja en la misma proporción. Se toma como referencia la ejecución del 12/12/2026, la más limpia (p95 solo un 7 % por encima de la mediana en P-256).
 
 ### 2. Verificación en paralelo (P-256, 2 s por punto, mediana de 3)
 
@@ -226,7 +222,7 @@ Genera `docs/figuras/escalabilidad_nmax.png`, `escalabilidad_paralelo.png` y `es
 | 18 | 161 389 | 8,75x | 68 453 | 3,71x |
 | 20 | 165 292 | 8,96x | 69 322 | 3,76x |
 
-Contraste en la nube (4 vCPU): 4,13x con 4 procesos y 2,76x con 4 hilos.
+Contraste en la nube (4 vCPU): 3,95x con 4 procesos y 3,20x con 4 hilos (escala casi linealmente hasta sus 4 vCPU).
 
 - Con procesos la escala es **lineal hasta 6** (6,04x, uno por núcleo de rendimiento) y a partir de ahí crece más despacio: máximo de **~168 000 ver/s (9,1x) con 16 procesos** y 8,96x con 20, aunque el equipo tenga 20 hilos. Es coherente con la arquitectura del i7-13700H ([ficha de Intel](https://www.intel.com/content/www/us/en/products/sku/232128/intel-core-i713700h-processor-24m-cache-up-to-5-00-ghz/specifications.html)), aunque no se ha aislado cada efecto:
   - Solo hay **6 núcleos de rendimiento físicos** (P-cores, hasta 5,0 GHz). Los 20 "núcleos lógicos" son 12 hilos de esos 6 P-cores más 8 núcleos de eficiencia (E-cores, hasta 3,7 GHz y con menos rendimiento por ciclo).
@@ -234,7 +230,7 @@ Contraste en la nube (4 vCPU): 4,13x con 4 procesos y 2,76x con 4 hilos.
   - Es un procesador de portátil (45 W de potencia base, 115 W de turbo máximo): con todos los núcleos ocupados la frecuencia de cada uno baja por los límites de potencia y temperatura.
   - El resto del sistema (Windows, otras aplicaciones) sigue usando CPU. El pequeño descenso con 18 y 20 procesos se debe a estas mismas causas y al reparto de procesos que hace el planificador entre P-cores y E-cores.
   - Por orden de magnitud, 9,1x encaja con 6 P-cores a pleno rendimiento más 8 E-cores que aportan cada uno ~0,4 de un P-core; no se ha medido por separado.
-- **Ejecución anterior (02/12/2026).** Saturaba en 4,48x con 20 procesos (3,01x con 4) y con hilos en ~2,7x. Como esa misma ejecución fue un ~40 % más lenta en un núcleo, la causa es el modo «Ahorro de energía» de Windows (comprobado, ver Test 3), que limita la potencia y penaliza sobre todo cuando se ocupan muchos núcleos a la vez. Tener el navegador y la aplicación de Claude abiertos no influye: con ellos abiertos un núcleo da la misma cifra que sin ellos (53,1 µs). La conclusión cualitativa (los procesos escalan mejor que los hilos y bastante menos que el número de hilos lógicos) se mantiene, pero la cifra de saturación depende mucho del estado del equipo.
+- La cifra de saturación depende mucho del modo de energía: en «Ahorro de energía» la potencia está limitada y la escala con muchos procesos es bastante peor (ver el hallazgo al principio del documento).
 - Con **hilos** escala igual que con procesos hasta 4 (`cryptography` libera el GIL durante la operación de OpenSSL), pero a partir de ahí se estanca en ~69 000 ver/s (3,7x): el parseo y el hash en Python retienen el GIL. Para paralelizar la verificación en Python hay que usar procesos.
 - En el modelo, el escenario "20 núcleos" usa la aceleración medida con 20 procesos (8,96x), no 20x.
 
@@ -256,7 +252,7 @@ La aceleración S(n) es un recuento de operaciones y no depende de la máquina (
 | Aceleración ECDSA, R sin comprimir | 0,54 | 1,43 | 1,73 | 2,10 | 2,46 | 3,30 | 3,73 | 5,02 |
 | 10 mensajes por emisor (R comprimido) | 0,51 | 1,26 | 1,52 | 2,12 | 2,87 | 3,52 | 4,52 | |
 | Verificaciones/s en 1 núcleo, equipo propio | 9 902 | 23 524 | 27 475 | 32 090 | **36 130** | 44 510 | 48 297 | 58 061 |
-| Verificaciones/s en 1 núcleo, nube | 6 754 | 15 810 | 18 936 | 22 050 | 24 933 | 31 064 | 33 926 | 41 286 |
+| Verificaciones/s en 1 núcleo, nube | 6 707 | 15 931 | 18 713 | 21 951 | 24 829 | 30 886 | 33 707 | 41 040 |
 
 - El lote solo compensa a partir de **n ≈ 8**. Con n = 64 la parte ECDSA va 2,0x más rápida y la verificación completa **1,92x** en el equipo propio (1,96x en la nube: allí el parseo pesa algo menos). Está en línea con la literatura: Karati, Das et al. (2012) obtienen como máximo ~1,7-2x con firmas de emisores distintos (lotes de hasta 8, solo con r) y más de 6x si todas son del mismo emisor. Ed25519, diseñado para lotes, logra ~2x con lotes de 64 (Bernstein et al., 2011).
 - La **descompresión de R** (una raíz cuadrada en F_p, ~270 multiplicaciones por firma) se come buena parte de la ganancia: enviar R sin comprimir (+32 B por mensaje) daría 2,46x con n = 64, a cambio de más ocupación del canal.
@@ -276,15 +272,15 @@ La aceleración S(n) es un recuento de operaciones y no depende de la máquina (
 
 Ocupación de un núcleo para verificar todo lo que puede entregar un canal (1 119 mensajes/s con CBR 0,6; 1 866 saturado): P-256 **6,0 %** (9,9 % saturado), certificado sin caché 14,7 % (24,5 %), Brainpool **25,3 %** (42,1 %), P-256 con lotes 3,1 % (5,2 %).
 
-En la nube (4 vCPU) un núcleo con P-256 da 12 695 ver/s (1 269 vehículos a 10 Hz), Brainpool 3 434 (343) y 4 núcleos 50 778 (5 077).
+En la nube (4 vCPU) un núcleo con P-256 da 12 662 ver/s (1 266 vehículos a 10 Hz), Brainpool 3 194 (319) y 4 núcleos 50 049 (5 004).
 
 Conclusiones:
-- **Con P-256, un núcleo verifica los mensajes de ~1 880 vehículos a 10 Hz** (1 270 en la nube), más que los que caben físicamente en una intersección en atasco (~1 030 en 300 m). Con Brainpool o sin caché de certificados, un núcleo solo atiende 442-762 vehículos a 10 Hz: en un atasco harían falta 2-3 núcleos.
+- **Con P-256, un núcleo verifica los mensajes de ~1 880 vehículos a 10 Hz** (1 266 en la nube), más que los que caben físicamente en una intersección en atasco (~1 030 en 300 m). Con Brainpool o sin caché de certificados, un núcleo solo atiende 442-762 vehículos a 10 Hz: en un atasco harían falta 2-3 núcleos.
 - **El límite real es el canal**: un canal ITS-G5 solo transporta ~1 120 mensajes/s con CBR 0,6 (~1 870 saturado), es decir, 112 vehículos a 10 Hz. Verificar esa tasa ocupa el 6,0 % de un núcleo con P-256, el 14,7 % sin caché y el 25,3 % con Brainpool. DCC reduce f mucho antes de que la CPU sea el cuello de botella.
-- La CPU puede pasar a ser el límite con varios canales, C-V2X (más capacidad radio), hardware embebido más lento que estos equipos (una OBU con un procesador ARM de bajo consumo puede ser varias veces más lenta; no se ha medido) o si la CPU es compartida con otras tareas (ρ < 1). Para esos casos, **paralelizar con procesos** es la opción sencilla, que en el equipo propio escala linealmente hasta 6 procesos y llega a ~9x (aunque en una ejecución anterior en modo «Ahorro de energía» se quedó en ~4,5x); los **lotes** dan ~1,9x adicionales en el mejor caso, pero exigen enviar R comprimido, añaden latencia y son frágiles ante firmas inválidas. Otras opciones, no evaluadas aquí, son un acelerador criptográfico hardware y la verificación bajo demanda (verificar solo los mensajes que la aplicación va a usar).
+- La CPU puede pasar a ser el límite con varios canales, C-V2X (más capacidad radio), hardware embebido más lento que estos equipos (una OBU con un procesador ARM de bajo consumo puede ser varias veces más lenta; no se ha medido) o si la CPU es compartida con otras tareas (ρ < 1). Para esos casos, **paralelizar con procesos** es la opción sencilla, que en el equipo propio escala linealmente hasta 6 procesos y llega a ~9x; los **lotes** dan ~1,9x adicionales en el mejor caso, pero exigen enviar R comprimido, añaden latencia y son frágiles ante firmas inválidas. Otras opciones, no evaluadas aquí, son un acelerador criptográfico hardware y la verificación bajo demanda (verificar solo los mensajes que la aplicación va a usar).
 
 ### Sensibilidad a las hipótesis del canal
-El número de vehículos por canal depende de dos hipótesis sin valor normativo: la carga útil del CAM (200 B) y el CBR de referencia (0,6). `src/sensibilidad_canal.py` las varía (100/200/300 B y CBR 0,4/0,6/1,0) con las verificaciones/s ya medidas (`docs/datos/escalabilidad.json`) y el modelo de capa física de `canal.py`; no mide nada nuevo. Supone que el coste de verificar no depende de la carga útil (solo cambia el SHA-256 de los datos, menos de 1 µs por cada 100 B frente a ~50 µs de ECDSA). *Holgura* = V / mensajes/s del canal: cuántas veces más lento tendría que ser el equipo para que la CPU pasase a ser el límite. Equipo propio, un núcleo, mensaje con digest:
+El número de vehículos por canal depende de dos hipótesis sin valor normativo: la carga útil del CAM (200 B) y el CBR de referencia (0,6). `src/sensibilidad_canal.py` las varía (100/200/300 B y CBR 0,4/0,6/1,0) con las verificaciones/s ya medidas (`docs/resultados/escalabilidad.json`) y el modelo de capa física de `canal.py`; no mide nada nuevo. Supone que el coste de verificar no depende de la carga útil (solo cambia el SHA-256 de los datos, menos de 1 µs por cada 100 B frente a ~50 µs de ECDSA). *Holgura* = V / mensajes/s del canal: cuántas veces más lento tendría que ser el equipo para que la CPU pasase a ser el límite. Equipo propio, un núcleo, mensaje con digest:
 
 | Carga útil (B) | Mensaje (B) | CBR | Mensajes/s del canal | N canal a 10 Hz | CPU P-256 | CPU Brainpool | Holgura P-256 | Holgura Brainpool |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -299,29 +295,26 @@ El número de vehículos por canal depende de dos hipótesis sin valor normativo
 | 300 | 388 | 1,0 | 1488 | 149 | 7,9 % | 33,6 % | 12,6x | 3,0x |
 
 - El canal admite entre **60 y 245 vehículos a 10 Hz** según la combinación (112 en el caso base).
-- En el peor caso para la CPU (CAM de 100 B y canal saturado, 2 451 mensajes/s), verificar ocupa el **13 % de un núcleo con P-256** y el **55 % con Brainpool**: la conclusión «el límite es el canal» se mantiene en las 9 combinaciones, aunque con Brainpool el margen baja a 1,8 veces (con la ejecución anterior del equipo propio, 18 % y 78 %, margen de 1,3 veces).
-- Con los datos de la nube el resultado es el mismo (peor caso: 19 % con P-256, 71 % con Brainpool).
+- En el peor caso para la CPU (CAM de 100 B y canal saturado, 2 451 mensajes/s), verificar ocupa el **13 % de un núcleo con P-256** y el **55 % con Brainpool**: la conclusión «el límite es el canal» se mantiene en las 9 combinaciones, aunque con Brainpool el margen baja a 1,8 veces.
+- Con los datos de la nube el resultado es el mismo (peor caso: 19 % con P-256, 77 % con Brainpool; datos en `docs/resultados/sensibilidad_canal_nube.json`).
 
 ```
-python src\sensibilidad_canal.py --json=docs\datos\sensibilidad_canal.json
-python src\sensibilidad_canal.py --datos=docs\datos\escalabilidad_nube.json
+python src\sensibilidad_canal.py --json=docs\resultados\sensibilidad_canal.json
+python src\sensibilidad_canal.py --datos=docs\resultados\escalabilidad_nube.json --json=docs\resultados\sensibilidad_canal_nube.json
 ```
 
 ## Origen de cada cifra
 
-| Tabla o cifra | Comando | Máquina | Fecha | Datos guardados |
-|---|---|---|---|---|
-| Test 1 | `python src/test_basic.py` | Equipo propio | 12/12/2026 | Salida en [`resultados_pc.md`](resultados_pc.md) |
-| Test 2 y Test 3, equipo propio | `python src/bench.py 5000 --json=docs/datos/bench.json` | Equipo propio (i7-13700H, Windows 11, Python 3.13.15, cryptography 50.0.2, `openssl` 3.6.1) | 12/12/2026 | `docs/datos/bench.json`; salida en [`resultados_pc.md`](resultados_pc.md); histogramas `docs/figuras/hist_p256.png` y `hist_bp256.png` |
-| Test 2 y Test 3, equipo propio, ejecución anterior (citada como comparación) | `python src/bench.py 5000` | Equipo propio | ver historial de `docs/resultados.md` | Solo salida en pantalla; no se guardó JSON |
-| Test 3, nube | `python src/bench.py 5000` | Contenedor en la nube (4 vCPU, Linux, Python 3.13.18, cryptography 50.0.1, `openssl` 3.0.13) | 01/12/2026 | Solo salida en pantalla |
-| Test 4, equipo propio | `python src/test_cert.py`, `python src/bench_cert.py 5000` | Equipo propio | 12/12/2026 | Salida en [`resultados_pc.md`](resultados_pc.md) |
-| Test 4, nube | `python src/test_cert.py`, `python src/bench_cert.py 5000` | Contenedor en la nube (Xeon 2,3 GHz) | 01/12/2026 | Solo salida en pantalla |
-| Test 5, equipo propio (tablas 1-4 y figuras `escalabilidad_*.png`) | `python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad.json` | Equipo propio | 12/12/2026 | `docs/datos/escalabilidad.json` (se generó como `escalabilidad_comp.json` y se renombró) |
-| Test 5, equipo propio, ejecución anterior (citada como comparación) | `python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad.json` | Equipo propio | 02/12/2026 | `docs/datos/escalabilidad_anterior.json` |
-| Sensibilidad del canal, equipo propio | `python src/sensibilidad_canal.py --json=docs/datos/sensibilidad_canal.json` | No mide: usa `docs/datos/escalabilidad.json` | 12/12/2026 | `docs/datos/sensibilidad_canal.json` |
-| Comprobación en la nube | Reproducción limpia del README | Contenedor en la nube (Xeon 2,1 GHz, 4 vCPU) | 12/12/2026 | [`resultados_nube.md`](resultados_nube.md) y `docs/datos/comprobacion_nube/` |
-| Test 5, nube | `python src/escalabilidad.py 5000 --json=docs/datos/escalabilidad_nube.json` | Contenedor en la nube (4 vCPU Xeon 2,1 GHz) | 01/12/2026 | `docs/datos/escalabilidad_nube.json` |
-| Notebook | `notebooks/demo_pruebas.ipynb` | Cualquiera | — | No es fuente de ninguna cifra publicada: es una demostración con menos repeticiones |
+Todas las ejecuciones son del 12/12/2026. Equipo propio: i7-13700H, Windows 11, modo «Equilibrado», `openssl` 3.6.1. Nube: Xeon 2,1 GHz, 4 vCPU, Linux, `openssl` 3.0.13.
 
-Las tablas de los Tests 2-3 del equipo propio tienen JSON (`docs/datos/bench.json`); las del Test 4 no, porque `bench_cert.py` no lo genera: su salida está copiada en [`resultados_pc.md`](resultados_pc.md). Las cifras de la memoria salen de estas mismas ejecuciones del equipo propio.
+| Tabla o cifra | Comando | Datos (equipo propio / nube) |
+|---|---|---|
+| Test 1 y pruebas de los Tests 4 y 5 | `python src/test_basic.py`, `python src/test_cert.py`, `python src/test_lotes.py` | Solo salida en pantalla (todas terminan en `TODO OK` u `OK` en las dos máquinas) |
+| Tests 2 y 3 | `python src/bench.py 5000 --json=…` | `docs/resultados/bench.json` / `bench_nube.json`; histogramas del equipo propio en `docs/figuras/hist_*.png` |
+| Test 4 | `python src/bench_cert.py 5000 > …` | `docs/resultados/bench_cert.txt` / `bench_cert_nube.txt` |
+| Test 5 (tablas 1-4 y figuras `escalabilidad_*.png`) | `python src/escalabilidad.py 5000 --json=…` | `docs/resultados/escalabilidad.json` / `escalabilidad_nube.json` |
+| Sensibilidad del canal | `python src/sensibilidad_canal.py [--datos=…] --json=…` | `docs/resultados/sensibilidad_canal.json` / `sensibilidad_canal_nube.json` |
+| Hallazgo del modo de energía | `python src/bench.py 2000 --curve=p256 --no-hist`, en «Equilibrado» y en «Ahorro de energía» | Solo salida en pantalla (cifras citadas al principio) |
+| Notebook | `notebooks/demo_pruebas.ipynb` | No es fuente de ninguna cifra publicada: es una demostración con menos repeticiones |
+
+Las cifras de la memoria salen de las ejecuciones del equipo propio.

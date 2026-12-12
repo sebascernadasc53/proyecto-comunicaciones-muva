@@ -10,11 +10,11 @@ de referencia (0,4, 0,6 y 1,0; 0,6 es la base). Para cada combinación calcula:
   - holgura = V / lambda: cuántas veces más lento tendría que ser el equipo para que la CPU
     pasase a ser el límite.
 
-No mide nada: usa las verificaciones/s ya medidas por escalabilidad.py (JSON en docs/datos) y el
+No mide nada: usa las verificaciones/s ya medidas por escalabilidad.py (JSON en docs/resultados) y el
 modelo de capa física de canal.py. Supone que el coste de verificar no depende de la carga útil
-(solo cambia el SHA-256 de los datos, menos de 1 µs por cada 100 B frente a ~75 µs de ECDSA).
+(solo cambia el SHA-256 de los datos, menos de 1 µs por cada 100 B frente a 50-80 µs de ECDSA).
 
-    python src/sensibilidad_canal.py [--datos=docs/datos/escalabilidad.json] [--json=salida.json]
+    python src/sensibilidad_canal.py [--datos=docs/resultados/escalabilidad.json] [--json=salida.json]
 """
 import json
 import os
@@ -23,7 +23,7 @@ import sys
 from canal import n_canal
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-DATOS = os.path.join(AQUI, "..", "docs", "datos", "escalabilidad.json")
+DATOS = os.path.join(AQUI, "..", "docs", "resultados", "escalabilidad.json")
 
 CARGAS_B = [100, 200, 300]          # carga útil del CAM (B); base 200
 CBRS = [0.4, 0.6, 1.0]              # CBR de referencia; base 0,6

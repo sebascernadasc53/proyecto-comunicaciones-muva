@@ -83,7 +83,8 @@ operación se repite 5\,000 veces tras 200 de calentamiento, con
 \texttt{time.perf\_counter\_ns}; se dan mediana, p5 y p95 y $10^6/\tilde t$ operaciones por
 segundo. Referencia: \texttt{openssl speed -seconds 3 ecdsap256 ecdsabrp256r1} en la misma
 máquina. Equipo propio: portátil Intel Core i7-13700H (6 núcleos P + 8 E, 20 hilos),
-Windows 11, Python 3.13.15. Contraste: contenedor en la nube con 4 vCPU Xeon y Linux.
+Windows 11, Python 3.13.15, modo de energía «Equilibrado». Contraste: contenedor en la nube
+con 4 vCPU Xeon y Linux. Ambas ejecuciones son del 12/12/2026.
 
 \textbf{Lotes.} Ni \texttt{cryptography} ni OpenSSL verifican ECDSA por lotes, así que
 \texttt{lotes\_ecc.py} lo \emph{modela} sobre P-256 contando multiplicaciones en
@@ -132,7 +133,7 @@ Brainpool & verificar & 223,7 & 255,6 & 4\,470 & 4\,655 & 0,96 \\
 \textbf{Curvas.} Brainpool P256r1 es unas \textbf{4 veces más lenta verificando} y 11 veces
 firmando, con la misma seguridad nominal: OpenSSL tiene código optimizado para P-256
 (\texttt{ecp\_nistz256}) y usa aritmética genérica para Brainpool. En la nube los cocientes
-son 4,0 y 10,6.
+son 4,0 y 10,7.
 
 \textbf{Certificado frente a \textit{digest}.} Con caché, verificar cuesta lo mismo en los
 dos modos (53,7 y 54,4\,µs; leer el certificado y su \texttt{HashedId8} cuesta menos de
@@ -145,9 +146,7 @@ por segundo y el \textit{digest} el resto, como pide ETSI para CAM
 \textbf{Paralelo.} Con procesos, la verificación escala linealmente hasta 6 (6,04 veces,
 uno por núcleo de rendimiento) y después más despacio, por los núcleos de eficiencia y la
 bajada de frecuencia del portátil: 8,96 veces con 20 (unas 168\,500 verificaciones/s). Con
-hilos se estanca en 3,8 veces por el GIL en el parseo. En una ejecución anterior, con el
-portátil en modo «Ahorro de energía», los procesos se saturaban en 4,5 veces: esta cifra depende
-mucho del estado del portátil.
+hilos se estanca en 3,8 veces por el GIL en el parseo. En la nube, 3,95 veces con 4 procesos.
 
 \textbf{Lotes (modelo).} Una verificación individual cuesta unas 3\,390 multiplicaciones
 en $\mathbb{F}_p$. El lote solo compensa desde $n \approx 8$; con $n = 64$,
@@ -229,15 +228,16 @@ individual coincide con \texttt{cryptography}, un lote válido se acepta y una s
 alterada lo invalida; sin $z_i$ aleatorios dos firmas falsas que se compensan pasarían; y
 una firma construida con $x(R) = r+n$ la aceptan \texttt{cryptography}, el modelo y el lote.
 \item \textbf{Medida.} El criterio era no alejarse un orden de magnitud de
-\texttt{openssl speed}: el cociente está entre 0,78 y 0,98 (0,87--1,19 en la nube). No es
+\texttt{openssl speed}: el cociente está entre 0,78 y 0,98 (0,82--1,06 en la nube). No es
 una referencia totalmente independiente: \texttt{cryptography} usa OpenSSL por debajo, y
 \texttt{openssl speed} firma un resumen fijo sin construir el mensaje ni calcular los dos
 SHA-256. Valida la medición y acota la sobrecarga de Python (como mucho un 22\,\%, en la
 firma P-256), no la implementación.
 \item \textbf{Repetibilidad.} Los cocientes (Brainpool/P-256 $\approx$ 4, sin caché
-$\approx$ 2,2--2,5) se repiten en dos máquinas y en dos ejecuciones anteriores del portátil,
-un 30--45\,\% más lentas (\texttt{openssl speed} bajó en la misma proporción, se debía
-al modo «Ahorro de energía» de Windows, no a la medición). Se usa la ejecución más limpia. Por eso las conclusiones se apoyan en proporciones y
+$\approx$ 2,2--2,5) se repiten en las dos máquinas y con distintos modos de energía. En el portátil, el modo
+«Ahorro de energía» de Windows hace la verificación P-256 un 40\,\% más lenta (75 frente a
+53\,µs) y vuelve inestable \texttt{openssl speed}; tener otras aplicaciones abiertas no
+influye. Por eso se mide en «Equilibrado» y las conclusiones se apoyan en proporciones y
 medianas.
 \end{itemize}
 
@@ -268,8 +268,8 @@ La carga útil de 200\,B es una hipótesis, no un tamaño normativo.
 \item La verificación por lotes es un recuento de operaciones, no una medida de código
 optimizado.
 \item Medidas en un portátil y en la nube, no en una OBU, que puede ser varias veces más
-lenta. En el portátil las cifras absolutas varían hasta un 40\,\% según su estado
-(modo de energía de Windows: «Ahorro de energía» frente a «Equilibrado», comprobado), aunque los cocientes se mantienen. El modelo usa la mediana; con
+lenta. En el portátil las cifras absolutas varían hasta un 40\,\% con el modo de energía,
+aunque los cocientes se mantienen. El modelo usa la mediana; con
 el p95, $V$ bajaría un 10--30\,\%.
 \item El modelo supone carga homogénea, CPU dedicada, un único canal sin retransmisiones ni
 efectos MAC, y que todos los vehículos se oyen; no incluye el resto de la pila ni la
