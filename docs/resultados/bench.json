@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "n": 5000,
+    "warmup": 200,
+    "payload_len": 200,
+    "python": "3.13.15",
+    "cryptography": "50.0.2",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "results": {
+    "p256": {
+      "curve": "secp256r1",
+      "msg_len": 287,
+      "sign": {
+        "med": 21.6,
+        "p5": 21.3,
+        "p95": 23.4
+      },
+      "verify": {
+        "med": 53.4,
+        "p5": 53.1,
+        "p95": 56.7
+      },
+      "sign_ops": 46296.29629629629,
+      "verify_ops": 18726.591760299627,
+      "openssl": {
+        "sign_ops": 59562.9,
+        "verify_ops": 19201.0
+      }
+    },
+    "bp256": {
+      "curve": "brainpoolP256r1",
+      "msg_len": 287,
+      "sign": {
+        "med": 229.8,
+        "p5": 225.2,
+        "p95": 319.1
+      },
+      "verify": {
+        "med": 223.7,
+        "p5": 220.9,
+        "p95": 255.6
+      },
+      "sign_ops": 4351.610095735422,
+      "verify_ops": 4470.272686633885,
+      "openssl": {
+        "sign_ops": 4735.3,
+        "verify_ops": 4655.0
+      }
+    }
+  }
+}

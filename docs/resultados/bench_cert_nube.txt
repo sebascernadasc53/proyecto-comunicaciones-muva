@@ -1,0 +1,28 @@
+Python 3.13.18 | cryptography 50.0.2 | x86_64 | n=5000 (+200 calentamiento) | payload=200 B
+
+=== COSTE POR OPERACIÓN (µs) ===
+  operación                             mediana       p5      p95     op/s
+  firmar (digest)                          28.5     25.5     43.2    35097
+  firmar (certificado)                     29.6     27.9     49.1    33730
+  verificar digest (cert en caché)         89.1     75.1    121.7    11228
+  verificar cert, caché acierta            91.3     79.0    129.0    10958
+  verificar cert, sin caché               196.5    174.4    242.6     5089
+  verificar cert, 1er contacto            201.5    184.1    254.1     4963
+    · HashedId8 del cert (SHA-256)          0.5      0.5      0.6  1855288
+    · validar cert (firma AA+punto)       105.5     93.9    148.2     9475
+
+=== TAMAÑO Y TIEMPO EN EL AIRE (802.11p, 10 MHz, 6 Mb/s, +80 B de cabeceras inferiores) ===
+  digest       mensaje seguro= 288 B  trama= 368 B  aire=   536 µs
+  certificado  mensaje seguro= 413 B  trama= 493 B  aire=   704 µs
+  El certificado añade 125 B (+43 % de mensaje, +31 % de tiempo en el aire)
+
+=== ESCALABILIDAD (CBR = N·f·t_aire; CPU = 1 núcleo dedicado solo a verificar) ===
+  política                     f  CBR/veh N canal@0.6 N canal@1   N CPU  limita
+  siempre digest               1   0.054%        1119      1866   11228  canal
+  siempre cert (caché)         1   0.070%         852      1420   10958  canal
+  siempre cert (sin caché)     1   0.070%         852      1420    5089  canal
+  ETSI 1 cert/s (caché)        1   0.070%         852      1420   10958  canal
+  siempre digest              10   0.536%         112       187    1123  canal
+  siempre cert (caché)        10   0.704%          85       142    1096  canal
+  siempre cert (sin caché)    10   0.704%          85       142     509  canal
+  ETSI 1 cert/s (caché)       10   0.553%         109       181    1120  canal

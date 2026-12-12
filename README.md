@@ -9,10 +9,10 @@ Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 | `src/` | Código: emisor, receptor, certificados, benchmarks, modelo de escalabilidad y pruebas |
 | `notebooks/` | `demo_pruebas.ipynb`, demostración rápida de todas las pruebas |
 | `docs/` | Memoria (`memoria.tex`/`.pdf`), resultados, bitácora de IA, guion de la exposición y trazabilidad normativa |
-| `docs/datos/` | Resultados en JSON de `escalabilidad.py` (equipo propio y nube) y de `sensibilidad_canal.py` |
+| `docs/resultados/` | Datos de la última ejecución (equipo propio y nube, sufijo `_nube`): JSON de `bench.py`, `escalabilidad.py` y `sensibilidad_canal.py`, y salida de `bench_cert.py` |
 | `docs/figuras/` | Figuras de la memoria |
 
-No se usa ningún dataset externo: los mensajes CAM, las claves y los certificados son sintéticos y los generan los scripts en cada ejecución. [`data/README.md`](data/README.md) explica cómo se generan. Los resultados medidos están en `docs/datos/` y en [`docs/resultados.md`](docs/resultados.md), que indica al final qué comando, máquina y fecha produjo cada tabla.
+No se usa ningún dataset externo: los mensajes CAM, las claves y los certificados son sintéticos y los generan los scripts en cada ejecución. [`data/README.md`](data/README.md) explica cómo se generan. Los resultados medidos están en `docs/resultados/` y en [`docs/resultados.md`](docs/resultados.md), que indica al final qué comando, máquina y fecha produjo cada tabla.
 
 ## Preparar el entorno
 
@@ -78,7 +78,7 @@ Todos los comandos se lanzan **desde la raíz del repositorio** (la carpeta `pro
 
 Los módulos `src\sender.py`, `src\receiver.py`, `src\v2x_common.py`, `src\certificados.py`, `src\canal.py` y `src\lotes_ecc.py` no se ejecutan directamente: los importan los scripts anteriores.
 
-> **Aviso:** con las opciones por defecto, `bench.py` y `escalabilidad.py` **sobrescriben las figuras de `docs\figuras\`**, que son las que usa la memoria. Para hacer pruebas sin tocarlas, usa `--no-hist` / `--no-plots`, o envíalas a otra carpeta con `--hist-dir=` / `--fig-dir=` (la carpeta se crea si no existe). Del mismo modo, `--json=docs\datos\escalabilidad.json` reemplaza los datos guardados en el repositorio.
+> **Aviso:** con las opciones por defecto, `bench.py` y `escalabilidad.py` **sobrescriben las figuras de `docs\figuras\`**, que son las que usa la memoria. Para hacer pruebas sin tocarlas, usa `--no-hist` / `--no-plots`, o envíalas a otra carpeta con `--hist-dir=` / `--fig-dir=` (la carpeta se crea si no existe). Del mismo modo, `--json=docs\resultados\escalabilidad.json` reemplaza los datos guardados en el repositorio.
 
 Los resultados obtenidos y su análisis están en [`docs/resultados.md`](docs/resultados.md).
 
@@ -161,7 +161,7 @@ Comprueba que el modelo de verificación individual coincide con `cryptography`,
 Modelo de escalabilidad (`src\escalabilidad.py`): mide el coste por verificación en un núcleo, el rendimiento con varios procesos e hilos, modela la verificación por lotes (que `cryptography` no ofrece) y calcula el número máximo de vehículos para 1-10 mensajes/s, con las hipótesis impresas al principio de la salida. Tarda alrededor de un minuto; cierra otros programas pesados mientras se ejecuta, porque la medición en paralelo usa todos los núcleos.
 
 ```powershell
-python src\escalabilidad.py 5000 --json=docs\datos\escalabilidad.json   # ejecución completa (la usada en la memoria)
+python src\escalabilidad.py 5000 --json=docs\resultados\escalabilidad.json   # ejecución completa (la usada en la memoria)
 python src\escalabilidad.py --quick                                     # prueba rápida (N=500, 0,5 s, lotes hasta 64)
 python src\escalabilidad.py 5000 --workers=8 --rho=0.5                  # hasta 8 procesos; 50 % de CPU para seguridad
 python src\escalabilidad.py 5000 --seconds=3 --batch-max=256            # duración de cada medida en paralelo; mayor lote
@@ -169,16 +169,16 @@ python src\escalabilidad.py --quick --fig-dir=salida\figuras            # figura
 python src\escalabilidad.py --quick --no-plots                          # sin figuras
 ```
 
-Sensibilidad a las hipótesis del canal (`src\sensibilidad_canal.py`): no mide nada, reutiliza las verificaciones/s de `docs\datos\escalabilidad.json` y varía la carga útil del CAM (100, 200, 300 B) y el CBR de referencia (0,4, 0,6, 1,0).
+Sensibilidad a las hipótesis del canal (`src\sensibilidad_canal.py`): no mide nada, reutiliza las verificaciones/s de `docs\resultados\escalabilidad.json` y varía la carga útil del CAM (100, 200, 300 B) y el CBR de referencia (0,4, 0,6, 1,0).
 
 ```
-python src\sensibilidad_canal.py --json=docs\datos\sensibilidad_canal.json
-python src\sensibilidad_canal.py --datos=docs\datos\escalabilidad_nube.json   # con los datos de la nube
+python src\sensibilidad_canal.py --json=docs\resultados\sensibilidad_canal.json
+python src\sensibilidad_canal.py --datos=docs\resultados\escalabilidad_nube.json --json=docs\resultados\sensibilidad_canal_nube.json   # con los datos de la nube
 ```
 
 **Dónde se guardan los resultados:**
 - Figuras: **`docs\figuras\escalabilidad_nmax.png`**, **`docs\figuras\escalabilidad_paralelo.png`** y **`docs\figuras\escalabilidad_lotes.png`** (sobrescribe las existentes), o en la carpeta de `--fig-dir=`. Las rutas se imprimen al final.
-- JSON con todos los datos: solo con `--json=FICHERO`, relativo a la carpeta desde la que ejecutas. En el repositorio, `docs\datos\escalabilidad.json` contiene la ejecución del equipo propio y `docs\datos\escalabilidad_nube.json` la del contenedor en la nube usada como contraste.
+- JSON con todos los datos: solo con `--json=FICHERO`, relativo a la carpeta desde la que ejecutas. En el repositorio, `docs\resultados\escalabilidad.json` contiene la ejecución del equipo propio y `docs\resultados\escalabilidad_nube.json` la del contenedor en la nube usada como contraste.
 
 
 ## Reproducción limpia
@@ -198,7 +198,7 @@ python src\escalabilidad.py 5000 --fig-dir=salida\figuras --json=salida\escalabi
 
 4. Opcional: abrir el notebook y ejecutar *Run All Cells*.
 
-Las cifras absolutas dependen de la máquina; lo que debe reproducirse son los órdenes de magnitud y los cocientes (Brainpool/P-256 ≈ 4 al verificar, certificado sin caché ≈ 2,2 veces el coste con digest, cociente Python/OpenSSL entre 0,7 y 1,2).
+Las cifras absolutas dependen de la máquina y también de su modo de energía: en el portátil de referencia, el modo «Ahorro de energía» de Windows hace la verificación P-256 un ~40 % más lenta (75 frente a 53 µs) y vuelve inestable `openssl speed`. Ejecuta los benchmarks con el modo «Equilibrado» o «Máximo rendimiento» y, en un portátil, con el cargador conectado; lo que debe reproducirse son los órdenes de magnitud y los cocientes (Brainpool/P-256 ≈ 4 al verificar, certificado sin caché ≈ 2,2-2,5 veces el coste con digest, cociente Python/OpenSSL entre 0,7 y 1,2).
 
 ## Referencias
 Consultar [`docs/memoria.pdf`](docs/memoria.pdf)

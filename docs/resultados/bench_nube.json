@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "n": 5000,
+    "warmup": 200,
+    "payload_len": 200,
+    "python": "3.13.18",
+    "cryptography": "50.0.2",
+    "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39"
+  },
+  "results": {
+    "p256": {
+      "curve": "secp256r1",
+      "msg_len": 287,
+      "sign": {
+        "med": 28.9285,
+        "p5": 25.693,
+        "p95": 40.265
+      },
+      "verify": {
+        "med": 79.145,
+        "p5": 71.329,
+        "p95": 100.024
+      },
+      "sign_ops": 34567.986587621206,
+      "verify_ops": 12635.036957483102,
+      "openssl": {
+        "sign_ops": 42225.3,
+        "verify_ops": 12943.5
+      }
+    },
+    "bp256": {
+      "curve": "brainpoolP256r1",
+      "msg_len": 287,
+      "sign": {
+        "med": 310.425,
+        "p5": 278.241,
+        "p95": 411.578
+      },
+      "verify": {
+        "med": 312.9475,
+        "p5": 281.688,
+        "p95": 380.247
+      },
+      "sign_ops": 3221.3900297978576,
+      "verify_ops": 3195.4241526134574,
+      "openssl": {
+        "sign_ops": 3042.6,
+        "verify_ops": 3063.0
+      }
+    }
+  }
+}

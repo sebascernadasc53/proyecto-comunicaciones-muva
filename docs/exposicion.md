@@ -20,15 +20,15 @@ Unas 650-700 palabras habladas caben en 5 minutos. Cada bloque indica el tiempo,
 
 ## 3. Resultados de coste (1:30-2:30)
 **Mostrar:** tabla 1 de la memoria.
-- P-256: **75 µs por verificación, unas 13 300 por segundo y núcleo**.
+- P-256: **53 µs por verificación, unas 18 800 por segundo y núcleo**.
 - Brainpool: **unas 4 veces más lenta verificando** con la misma seguridad, porque OpenSSL solo tiene código optimizado para P-256.
-- Certificado completo: con caché cuesta lo mismo; sin caché, 2,2 veces más (se valida otra firma). Añade 125 B al mensaje: la política de ETSI (certificado una vez por segundo) lo resuelve.
+- Certificado completo: con caché cuesta lo mismo; sin caché, unas 2,4 veces más (se valida otra firma). Añade 125 B al mensaje: la política de ETSI (certificado una vez por segundo) lo resuelve.
 
 ## 4. Escalabilidad (2:30-3:40)
 **Mostrar:** figura de N_max frente a f.
-- N_max = V / f: **unos 1 330 vehículos a 10 Hz con un núcleo y P-256**, más de los que caben en la intersección en atasco (~1 030).
-- Pero un canal ITS-G5 solo lleva los mensajes de ~112 vehículos a 10 Hz. **Con estas hipótesis el cuello de botella es el canal, no la CPU**: verificar todo ese tráfico ocupa el 8 % de un núcleo (35 % con Brainpool).
-- Si la CPU fuese el límite: procesos (hasta 4,5x medido en el portátil) y lotes.
+- N_max = V / f: **unos 1 880 vehículos a 10 Hz con un núcleo y P-256**, más de los que caben en la intersección en atasco (~1 030).
+- Pero un canal ITS-G5 solo lleva los mensajes de ~112 vehículos a 10 Hz. **Con estas hipótesis el cuello de botella es el canal, no la CPU**: verificar todo ese tráfico ocupa el 6 % de un núcleo (25 % con Brainpool).
+- Si la CPU fuese el límite: procesos (hasta 9x medido en el portátil) y lotes.
 
 ## 5. Lotes: lo que es modelo (3:40-4:20)
 **Mostrar:** figura de lotes.
