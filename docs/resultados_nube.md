@@ -1,5 +1,7 @@
 # Resultados de la comprobación en la nube (12/12/2026)
 
+> **Nota posterior (12/12/2026):** esta comparación se hizo con la ejecución del equipo propio que era la referencia hasta ese día (ahora en `docs/datos/escalabilidad_anterior.json`). Después se adoptó como referencia una ejecución nueva del equipo propio, un ~40 % más rápida y con los mismos cocientes ([`resultados_pc.md`](resultados_pc.md)); las cifras del «equipo propio» citadas abajo son las anteriores.
+
 Repetición completa de las pruebas y benchmarks siguiendo la sección [Reproducción limpia](../README.md#reproducción-limpia) del README, desde una copia recién clonada de `main` (con los PR #8 y #9), para comprobar las cifras de [`resultados.md`](resultados.md).
 
 **Conclusión:** no hay diferencias significativas. Las tres pruebas funcionales pasan, y todos los cocientes que el README pide reproducir (Brainpool/P-256, certificado/digest, Python/OpenSSL, aceleración por lotes) quedan dentro de un ±7 % de los publicados. Las cifras absolutas de un núcleo coinciden con las del equipo propio dentro de un 5-6 %, y las conclusiones del modelo de escalabilidad (el límite es el canal, no la CPU) no cambian. Las únicas diferencias apreciables son la escala en paralelo (esta máquina tiene 4 vCPU reales y escala casi linealmente, sin el estancamiento del i7-13700H) y los valores absolutos del Test 4 frente a la ejecución anterior en la nube, que se hizo en otro procesador; ninguna afecta a las conclusiones.

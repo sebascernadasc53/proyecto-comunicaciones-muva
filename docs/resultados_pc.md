@@ -1,5 +1,7 @@
 # Resultados de la comprobación equipo propio (12/12/2026)
 
+> **Nota:** esta ejecución es desde el 12/12/2026 la referencia del equipo propio en [`resultados.md`](resultados.md) y en la memoria. Después de ejecutarla se renombraron los ficheros de datos: `docs/datos/comprobacion_bench.json` → `docs/datos/bench.json` y `docs/datos/escalabilidad_comp.json` → `docs/datos/escalabilidad.json` (la ejecución anterior pasó a `docs/datos/escalabilidad_anterior.json`). Las salidas de abajo se copian tal cual, con los nombres originales. El primer `sensibilidad_canal.py` usó los datos de la ejecución anterior (entonces en `escalabilidad.json`); `docs/datos/sensibilidad_canal.json` se regeneró después con los de esta ejecución.
+
 ## Test: `test_basic.py`
 Comando ejecutado:
 ```bash
@@ -259,7 +261,7 @@ Datos: docs\datos\escalabilidad_comp.json  |  V (ver/s, 1 núcleo): P-256 18797,
 Peor caso para la CPU (100 B, CBR 1.0): 2451 mensajes/s, 245 vehículos a 10 Hz; P-256 ocupa el 13 % de un núcleo y Brainpool el 55 %.
 Conclusión: en todas las combinaciones un núcleo basta, el límite sigue siendo el canal.
 ```
-## Test:
+## Test: `bench_cert.py`
 Comando ejecutado:
 ```bash
 python src/bench_cert.py 5000

@@ -178,7 +178,7 @@ python src\sensibilidad_canal.py --datos=docs\datos\escalabilidad_nube.json   # 
 
 **Dónde se guardan los resultados:**
 - Figuras: **`docs\figuras\escalabilidad_nmax.png`**, **`docs\figuras\escalabilidad_paralelo.png`** y **`docs\figuras\escalabilidad_lotes.png`** (sobrescribe las existentes), o en la carpeta de `--fig-dir=`. Las rutas se imprimen al final.
-- JSON con todos los datos: solo con `--json=FICHERO`, relativo a la carpeta desde la que ejecutas. En el repositorio, `docs\datos\escalabilidad.json` contiene la ejecución del equipo propio y `docs\datos\escalabilidad_nube.json` la del contenedor en la nube usada como contraste.
+- JSON con todos los datos: solo con `--json=FICHERO`, relativo a la carpeta desde la que ejecutas. En el repositorio, `docs\datos\escalabilidad.json` contiene la ejecución del equipo propio (la anterior, en `escalabilidad_anterior.json`) y `docs\datos\escalabilidad_nube.json` la del contenedor en la nube usada como contraste.
 
 
 ## Reproducción limpia
@@ -198,7 +198,7 @@ python src\escalabilidad.py 5000 --fig-dir=salida\figuras --json=salida\escalabi
 
 4. Opcional: abrir el notebook y ejecutar *Run All Cells*.
 
-Las cifras absolutas dependen de la máquina; lo que debe reproducirse son los órdenes de magnitud y los cocientes (Brainpool/P-256 ≈ 4 al verificar, certificado sin caché ≈ 2,2 veces el coste con digest, cociente Python/OpenSSL entre 0,7 y 1,2).
+Las cifras absolutas dependen de la máquina; lo que debe reproducirse son los órdenes de magnitud y los cocientes (Brainpool/P-256 ≈ 4 al verificar, certificado sin caché ≈ 2,2-2,5 veces el coste con digest, cociente Python/OpenSSL entre 0,7 y 1,2).
 
 ## Referencias
 Consultar [`docs/memoria.pdf`](docs/memoria.pdf)
