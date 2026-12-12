@@ -229,3 +229,41 @@ Después: «No abras un PR», «Y tampoco modifiques el repo» (el trabajo se de
 Resultado: `src/sensibilidad_canal.py` (sin medidas nuevas: reutiliza `docs/datos/escalabilidad.json` y `canal.py`), `docs/datos/sensibilidad_canal.json`, sección en `resultados.md`, párrafo y tabla en la memoria (sigue en 6 páginas) y fila en el README. Con CAM de 100-300 B y CBR 0,4-1,0 el canal admite 60-245 vehículos a 10 Hz y, en el peor caso, verificar ocupa el 18 % de un núcleo con P-256 y el 78 % con Brainpool.
 Comprobación de la IA: el caso base reproduce las cifras ya publicadas (1 119 mensajes/s, 112 vehículos, 8,4 % y 35,5 %); se ejecutó también con los datos de la nube; la memoria se compiló con pdflatex y tiene 6 páginas.
 Pendiente: los datos de portada (`\autores`, `\institucion`) siguen marcados en rojo.
+
+### Revisión de resultados
+
+Fecha: 12/12/2026
+
+#### Resultados nube
+Promt:
+```
+Inicia un nuevo hilo para esto: Quiero que ejecutes todas las pruebas de nuevo para hacer una comprobación de los resultados. Crea en la carpeta docs un archivo llamado `resultados_nube.md` y compáralos con los que existen en `resultados.md` si existe una diferencia significativa, avisa. Esta vez trabaja en la rama `comprobacion-resultados`
+```
+
+Resultado:
+Ver: [`resultados_nube.md`](resultados_nube.md)
+
+#### Resultados equipo propio
+
+Promt:
+```
+Ejecuté las pruebas en mi equipo, puse los resultados en `resultados_pc.md` revísalos, las imágenes que hay en el repositorio en la rama `comprobacion-resultados` son los de la ejecución que acabo de hacer, revisa que hice todas las pruebas y los hallazgos de la comparación
+```
+Problemas encontrados:
+- Claude avisa que faltaba una prueba
+- Detecta un error de explicación en [`resultados_pc.md`](resultados_pc.md)
+- Se encontraron diferencias significativas en los resultados.
+
+A raiz de lo último se inició una conversación para descubrir la causa de la diferencia:
+1. Claude dice: "Lo más probable es que la ejecución anterior estuviera en modo de ahorro de energía o con carga de fondo;"
+2. Sugiero que puede ser la diferencia de las aplicaciones abiertas en cada momento
+3. Se comprueba abriendo aplicaciones y ejecutando un benchmark reducido. Se descarta ese motivo
+4. Reviso el modo de energía y compruebo que está en `equilibrado` la otra vez estaba en `ahorro de energía`. Hago la comprobación ejecutando un benchmark reducido. Se comprueba que ese era el motivo de la diferencia
+
+Los cambios y conclusiones quedaron registrados en estos commits:
+- [`82b2c88`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/commit/82b2c883cb161c511b0b62a332fdbaabd179eaa4)
+- [`2d8e33b`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/commit/2d8e33bc313d9043e573be53cbaea043c5a21fe8)
+- [`0bfa659`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/commit/0bfa659b025369027d7f4d9dd18ff20e13c76ba1)
+- [`347dda7`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/commit/347dda7aa39cc7209ab4ebbe60cbbfb61064c9ff)
+- [`b204c3e`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/commit/b204c3eae5a7e0e4737a1e3b8a020d5992c4d161)
+
