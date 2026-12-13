@@ -1,6 +1,6 @@
 # Datos de entrada: generación de mensajes, claves y certificados sintéticos
 
-El trabajo no usa ningún dataset externo. Los datos de entrada se generan en memoria cada vez que se ejecuta un script y no se guardan en disco, así que esta carpeta solo contiene esta explicación. Los resultados medidos (datos de salida) están en `docs/datos/` y en `docs/resultados.md`.
+El trabajo no usa ningún dataset externo. Los datos de entrada se generan en memoria cada vez que se ejecuta un script y no se guardan en disco, así que esta carpeta solo contiene esta explicación. Los resultados medidos (datos de salida) están en `docs/resultados/` y en `docs/resultados.md`.
 
 ## Claves
 

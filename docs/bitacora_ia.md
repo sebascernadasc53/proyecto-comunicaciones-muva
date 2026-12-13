@@ -69,6 +69,8 @@ Escribe en el README las instrucciones para preparar el entorno
 ```
 Verificación (10/12/2026): **parcial**. Se siguió el README en un venv nuevo en un contenedor Linux (Python 3.13.18): `pip install -r requirements.txt` y `pip check` sin errores, las tres pruebas terminan en `OK`, `bench.py`, `bench_cert.py` y `escalabilidad.py` terminan sin error enviando la salida a `salida/`, y el notebook se ejecuta con `jupyter nbconvert --execute`. Los comandos de PowerShell no se probaron porque el contenedor es Linux: **pendiente** repetirlo en Windows en el equipo propio.
 
+Revisión (13/12/2026): las pruebas del 12/12 se ejecutaron en Windows 11 en el equipo propio (Python 3.13.15, ver `docs/resultados/bench.json`). **Pendiente** que el autor verifique en Windows la preparación del entorno (venv, activación en PowerShell, `pip install`) y algunas de las ejecuciones alternativas que describe el README.
+
 ### Comparar NIST P-256 y Brainpool P256r1
 Fecha: 01/12/2026
 
@@ -80,6 +82,10 @@ Pendiente de verificar: repetir el benchmark en el equipo propio y revisar las h
 Revisión (10/12/2026):
 - Benchmark en el equipo propio: las cifras están en `docs/resultados.md` (Test 3, commits `ca88565` y `bd0a508`). No se guardó la salida original ni un JSON, así que la única evidencia es esa tabla. **Pendiente de confirmar por el autor** que corresponde a su ejecución; en adelante usar `--json=`.
 - Tamaño del CAM: **no resuelto con una fuente**. Ni ETSI TS 103 900 ni TS 103 097 fijan un tamaño (depende de los contenedores opcionales). Los 200 B quedan documentados como hipótesis del trabajo (`docs/referencias_normativas.md`, fila 11), y se recuerda que el tamaño apenas influye en el coste.
+
+Revisión (13/12/2026), **resuelto**:
+- Equipo propio: la ejecución completa del 12/12 en el portátil (Windows 11, modo «Equilibrado») quedó guardada en `docs/resultados/bench.json`, y la tabla del Test 3 en `resultados.md` y en la memoria coincide con ese fichero.
+- Tamaño del CAM: `docs/referencias_normativas.md`, fila 11, pasa a «Hipótesis contrastada» frente a 3GPP TR 37.885 V15.3.0, cl. 6.1.5 (190-300 B), y `src/sensibilidad_canal.py` prueba 100, 200 y 300 B.
 
 ### Certificado completo frente a digest (Test 4)
 Fecha: 01/12/2026
@@ -94,6 +100,10 @@ Revisión (10/12/2026):
 - Equipo propio: las cifras están en `docs/resultados.md` (Test 4, commit `28e5910`), sin salida original guardada. **Pendiente de confirmar por el autor**, igual que en el Test 3.
 - Capa física (ITS-G5 a 6 Mb/s, CBR 0,6): **pendiente**. No se ha localizado la cláusula que respalda cada cifra; queda como hipótesis explícita (`docs/referencias_normativas.md`, fila 12).
 - Sí se comprobó la política de certificados de CAM: ETSI TS 103 097 V2.2.1, cl. 7.1.1, pp. 12-13 (digest por defecto, certificado una vez por segundo o ante un AT desconocido).
+
+Revisión (13/12/2026), **resuelto**:
+- Equipo propio: salida de la ejecución del 12/12 guardada en `docs/resultados/bench_cert.txt` (contraste de la nube en `bench_cert_nube.txt`).
+- Capa física: `docs/referencias_normativas.md`, fila 12, comprobada con ETSI EN 302 663 (V1.3.1 y V1.2.1) y ETSI TS 102 687 V1.2.1, con cláusula y página.
 
 ### Modelo de escalabilidad y verificación por lotes (Test 5)
 Fecha: 01/12/2026
@@ -112,6 +122,8 @@ Revisión (10/12/2026), contrastando con Crossref y researchr/DBLP:
 - Bernstein et al.: CHES 2011, LNCS 6917, **pp. 124-142** (doi 10.1007/978-3-642-23951-9_9). Faltaban las páginas.
 - Bellare-Garay-Rabin (pp. 236-250), Pippenger (pp. 230-250) y Hasan et al. (pp. 693-713): **pendientes**, no se volvieron a comprobar.
 
+Revisión (13/12/2026): el autor comprobó las páginas de Bellare-Garay-Rabin (pp. 236-250), Pippenger (pp. 230-250) y Hasan et al. (pp. 693-713) y son correctas. **Resuelto.**
+
 ### Borrador de las secciones de la memoria
 Fecha: 02/12/2026
 
@@ -122,6 +134,8 @@ Tarea: redactar en `docs/memoria.tex` un borrador de Objetivo, Método, Resultad
 Pendiente de verificar: completar los datos personales de la portada (marcados en rojo) y revisar la redacción y que las cifras coinciden con `docs/resultados.md`.
 
 Revisión (10/12/2026): la memoria se reescribió (ver la entrada de esa fecha). Portada: por decisión del autor se quitan docente y ciudad y la fecha es la de compilación (`\today`); **nombre y universidad los rellena el autor**. Las cifras de la nueva memoria se tomaron de `docs/resultados.md`.
+
+Revisión (13/12/2026): se compararon las cifras principales de la memoria con `docs/resultados.md` (112 vehículos y 1 119 mensajes/s por canal, 85 con certificado, 18 797 verificaciones/s, aceleración de 1,92x con lotes, 6,0 % de CPU) y coinciden; el PDF tiene 6 páginas. La cita de IEEE 1609.2 en la bibliografía se actualizó para indicar que también se contrastó con el PDF de la edición 2022. **Pendiente**: solo los datos de la portada (`\autores`, `\institucion`), que rellena el autor.
 
 ### Actualización de `README.md`
 Fecha: 03/12/2026
@@ -226,7 +240,7 @@ Inicia un nuevo hilo para esto: Revisa estos comentarios: [texto de la revisión
 ```
 Después: «No abras un PR», «Y tampoco modifiques el repo» (el trabajo se dejó en la carpeta del proyecto) y, una vez fusionado el PR #8, «Ahora puedes modificar el repositorio, abre una PR con los cambios».
 
-Resultado: `src/sensibilidad_canal.py` (sin medidas nuevas: reutiliza `docs/datos/escalabilidad.json` y `canal.py`), `docs/datos/sensibilidad_canal.json`, sección en `resultados.md`, párrafo y tabla en la memoria (sigue en 6 páginas) y fila en el README. Con CAM de 100-300 B y CBR 0,4-1,0 el canal admite 60-245 vehículos a 10 Hz y, en el peor caso, verificar ocupa el 18 % de un núcleo con P-256 y el 78 % con Brainpool.
+Resultado: `src/sensibilidad_canal.py` (sin medidas nuevas: reutiliza `docs/resultados/escalabilidad.json` y `canal.py`), `docs/resultados/sensibilidad_canal.json`, sección en `resultados.md`, párrafo y tabla en la memoria (sigue en 6 páginas) y fila en el README. Con CAM de 100-300 B y CBR 0,4-1,0 el canal admite 60-245 vehículos a 10 Hz y, en el peor caso, verificar ocupa el 18 % de un núcleo con P-256 y el 78 % con Brainpool.
 Comprobación de la IA: el caso base reproduce las cifras ya publicadas (1 119 mensajes/s, 112 vehículos, 8,4 % y 35,5 %); se ejecutó también con los datos de la nube; la memoria se compiló con pdflatex y tiene 6 páginas.
 Pendiente: los datos de portada (`\autores`, `\institucion`) siguen marcados en rojo.
 
