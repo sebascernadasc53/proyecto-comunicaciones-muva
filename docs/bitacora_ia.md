@@ -287,3 +287,23 @@ Los cambios y conclusiones quedaron registrados en estos commits:
 - [`347dda7`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/commit/347dda7aa39cc7209ab4ebbe60cbbfb61064c9ff)
 - [`b204c3e`](https://github.com/sebascernadasc53/proyecto-comunicaciones-muva/commit/b204c3eae5a7e0e4737a1e3b8a020d5992c4d161)
 
+### Generar imagen de la portada
+Fecha: 13/12/2026
+
+Herramienta: Nano Banana 3
+
+Promt:
+```
+Una imagen para la portada de un trabajo titulado "Firma y verificación de mensajes V2X (IEEE 1609.2 / ETSI TS 103 097)"
+```
+
+Problema detectado: generaba un libro con ese título y la imagen
+
+Promts de corrección:
+```
+Dame la imagen que está en la portada, sin el título y otros textos. No modifiques la imagen
+```
+y
+```
+La imagen sóla, no en un libro
+```

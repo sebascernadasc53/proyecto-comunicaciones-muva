@@ -1,4 +1,7 @@
 # G3. Firma y verificación de mensajes V2X (IEEE 1609.2 / ETSI TS 103 097)
+<div align="center">
+  <img src="docs/figuras/portada.jpeg" alt="Portada" width="50%">
+</div>
 Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 
 ## Índice
