@@ -71,6 +71,12 @@ Verificación (10/12/2026): **parcial**. Se siguió el README en un venv nuevo e
 
 Revisión (13/12/2026): las pruebas del 12/12 se ejecutaron en Windows 11 en el equipo propio (Python 3.13.15, ver `docs/resultados/bench.json`). **Pendiente** que el autor verifique en Windows la preparación del entorno (venv, activación en PowerShell, `pip install`) y algunas de las ejecuciones alternativas que describe el README.
 
+Revisión (13/12/2026, en el PR #12): el autor comprobó en Windows que todos los comandos del README funcionan. **Resuelto.** En el mismo PR se pidió reorganizar el README:
+```
+En el README modificar la explicación de la ejecución de las pruebas. En el apartado `Cómo ejecutar cada prueba` se muestran todos los comandos para ejecutar las pruebas exactas del estudio. A continuación, en un apartado nuevo llamado `Otras ejecuciones`, se explican las variantes. De paso añadir un índice al README.
+```
+Resultado: «Cómo ejecutar cada prueba» tiene solo los comandos de la tabla «Origen de cada cifra» de `docs/resultados.md` (con `--json=` y la redirección a `docs\resultados\`), «Otras ejecuciones» reúne el notebook y las variantes de cada script, y se añadió un índice al principio.
+
 ### Comparar NIST P-256 y Brainpool P256r1
 Fecha: 01/12/2026
 
