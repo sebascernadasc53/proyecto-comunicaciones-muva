@@ -2,6 +2,7 @@
 <div align="center">
   <img src="docs/figuras/portada.jpeg" alt="Portada" width="50%">
 </div>
+
 Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 
 ## Índice
@@ -22,7 +23,7 @@ Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
   - [Variantes de `escalabilidad.py` (Test 5)](#variantes-de-escalabilidadpy-test-5)
   - [Variantes de `sensibilidad_canal.py` (Test 5)](#variantes-de-sensibilidad_canalpy-test-5)
 - [Reproducción limpia](#reproducción-limpia)
-- [Declaración de uso de IA](#declaracion-de-uso-de-ia)
+- [Declaración de uso de IA](#declaración-de-uso-de-ia)
 - [Referencias](#referencias)
 
 ## Estructura del repositorio y datos
@@ -260,7 +261,7 @@ python src\escalabilidad.py 5000 --fig-dir=salida\figuras --json=salida\escalabi
 Las cifras absolutas dependen de la máquina y también de su modo de energía: en el portátil de referencia, el modo «Ahorro de energía» de Windows hace la verificación P-256 un ~40 % más lenta (75 frente a 53 µs) y vuelve inestable `openssl speed`. Ejecuta los benchmarks con el modo «Equilibrado» o «Máximo rendimiento» y, en un portátil, con el cargador conectado; lo que debe reproducirse son los órdenes de magnitud y los cocientes (Brainpool/P-256 ≈ 4 al verificar, certificado sin caché ≈ 2,2-2,5 veces el coste con digest, cociente Python/OpenSSL entre 0,7 y 1,2).
 
 ## Declaración de uso de IA
-Para la elaboración de este trabajo se usó IA. Consultar [`docs/bitacora_ia.md`](docs/bitacora_ia.md)
+Para la elaboración de este trabajo se usó IA más información en: [`docs/bitacora_ia.md`](docs/bitacora_ia.md)
 
 ## Referencias
 Consultar [`docs/memoria.pdf`](docs/memoria.pdf)
