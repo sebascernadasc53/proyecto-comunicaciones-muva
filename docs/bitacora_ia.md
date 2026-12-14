@@ -7,7 +7,7 @@ Se trabaja principalmente con Claude Code y GitHub Copilot en VS Code (Plan grat
 
 Notas: 
 1. Algunas de las entradas de la bitácora fueron escritas por el propio Claude.
-2. Cualquier cifra de resultados en este documento puede corresponder a resultados antiguos, para consultar resultados véase [`docs/resultados.md`](docs/resultados.md).
+2. Cualquier cifra de resultados en este documento puede corresponder a resultados antiguos, para consultar resultados véase [`docs/resultados.md`](resultados.md).
 3. Las entradas están por orden cronológico, algunas tienen comentarios adicionales de revisiones posteriores.
 
 ## Claude Code
