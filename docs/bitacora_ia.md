@@ -155,6 +155,8 @@ Revisión (10/12/2026): la memoria se reescribió (ver la entrada de esa fecha).
 
 Revisión (13/12/2026): se compararon las cifras principales de la memoria con `docs/resultados.md` (112 vehículos y 1 119 mensajes/s por canal, 85 con certificado, 18 797 verificaciones/s, aceleración de 1,92x con lotes, 6,0 % de CPU) y coinciden; el PDF tiene 6 páginas. La cita de IEEE 1609.2 en la bibliografía se actualizó para indicar que también se contrastó con el PDF de la edición 2022. **Pendiente**: solo los datos de la portada (`\autores`, `\institucion`), que rellena el autor.
 
+Revisión (14/12/2026): Datos de la portada incluídos. **Resuelto**
+
 ### Actualización de `README.md`
 Fecha: 03/12/2026
 

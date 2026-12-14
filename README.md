@@ -32,7 +32,7 @@ Proyecto de la asignatura `Comunicaciones` del Máster en Vehículos Autónomos
 | `data/` | [`README.md`](data/README.md): cómo se generan los mensajes CAM, las claves y los certificados sintéticos |
 | `src/` | Código: emisor, receptor, certificados, benchmarks, modelo de escalabilidad y pruebas |
 | `notebooks/` | `demo_pruebas.ipynb`, demostración rápida de todas las pruebas |
-| `docs/` | Memoria (`memoria.tex`/`.pdf`), resultados, bitácora de IA, guion de la exposición y trazabilidad normativa |
+| `docs/` | Memoria (`memoria.pdf`), resultados(`resultados.md`), bitácora de IA(`bitacora_ia.md`), presentación y trazabilidad normativa (`referencias_normativas.md`) |
 | `docs/resultados/` | Datos de la última ejecución (equipo propio y nube, sufijo `_nube`): JSON de `bench.py`, `escalabilidad.py` y `sensibilidad_canal.py`, y salida de `bench_cert.py` |
 | `docs/figuras/` | Figuras de la memoria |
 
@@ -98,9 +98,8 @@ Esta sección recoge **los comandos exactos con los que se obtuvieron los result
 | `src\test_cert.py` | Test 4: mensajes con digest frente a certificado completo | segundos | Ninguno (solo pantalla) |
 | `src\bench_cert.py` | Test 4: benchmark de digest frente a certificado y carga de canal | < 1 min | Ninguno (solo pantalla) |
 | `src\test_lotes.py` | Test 5: pruebas del modelo de verificación por lotes | segundos | Ninguno (solo pantalla) |
-| `src\escalabilidad.py` | Test 5: modelo de escalabilidad, paralelo y lotes | ~1 min | **`docs\figuras\escalabilidad_nmax.png`**, **`escalabilidad_paralelo.png`** y **`escalabilidad_lotes.png`** (por defecto); JSON solo con `--json` |
+| `src\escalabilidad.py` | Test 5: modelo de escalabilidad, paralelo y lotes | >1 min | **`docs\figuras\escalabilidad_nmax.png`**, **`escalabilidad_paralelo.png`** y **`escalabilidad_lotes.png`** (por defecto); JSON solo con `--json` |
 | `src\sensibilidad_canal.py` | Test 5: sensibilidad del límite del canal a la carga útil (100-300 B) y al CBR (0,4-1,0) | segundos | Ninguno (solo pantalla); JSON solo con `--json` |
-| `docs\memoria.tex` | Memoria en LaTeX | segundos | **`docs\memoria.pdf`** |
 
 Los módulos `src\sender.py`, `src\receiver.py`, `src\v2x_common.py`, `src\certificados.py`, `src\canal.py` y `src\lotes_ecc.py` no se ejecutan directamente: los importan los scripts anteriores.
 

@@ -1,4 +1,4 @@
-# Guion de la exposición (5 min + 5 min de preguntas)
+# Guion provisional de la exposición (5 min + 5 min de preguntas)
 
 Unas 650-700 palabras habladas caben en 5 minutos. Cada bloque indica el tiempo, qué mostrar y la idea que tiene que quedar. Conviene ensayarlo en voz alta con cronómetro al menos dos veces y anotar aquí el tiempo de cada ensayo.
 
