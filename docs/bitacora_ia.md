@@ -1,13 +1,23 @@
 # Bitácora de uso IA
-De forma genérica asistencia a la programación. También se usa para la evaluación del progreso del proyecto.
-Se trabaja principalmente con Claude Code y Copilot de VS Code (Plan gratuito).
+Para la elaboración de este trabajo se usó IA. En este documento se detallan los principales casos de uso. 
 
-Nota importante: Algunas de las entradas de la bitácora fueron escritas por el propio Claude.
+El trabajo hecho por la IA fue verificado.
+
+Se trabaja principalmente con Claude Code y GitHub Copilot en VS Code (Plan gratuito).
+
+Notas: 
+1. Algunas de las entradas de la bitácora fueron escritas por el propio Claude.
+2. Cualquier cifra de resultados en este documento puede corresponder a resultados antiguos, para consultar resultados véase [`docs/resultados.md`](docs/resultados.md).
+3. Las entradas están por orden cronológico, algunas tienen comentarios adicionales de revisiones posteriores.
 
 ## Claude Code
-Desde el 01/12/2026 se trabaja con Claude Code, donde se configuró un proyecto que tiene acceso al repositorio y en el apartado de configuración tiene el enunciado del proyecto.
+Desde el 01/12/2026 se trabaja con Claude Code, donde se configuró un proyecto que tiene acceso al repositorio y en el apartado de configuración tiene como objetivo del proyecto el enunciado del mismo.
 
-Claude Code añade el código en una rama y abre una Pull Request. Como Claude está pendiente de las PR, las correcciones se le piden desde ahí y no desde la aplicación.
+Claude Code añade el código en una rama y abre una Pull Request. Como Claude está pendiente de las PR, las correcciones se le piden desde ahí y no desde la aplicación. Las PR que tienen comentarios con correcciones o cambios adicionales son: PR2, PR3, PR4, PR5, PR7, PR8, PR10, PR12
+
+Se puede trazar el uso de Claude Code en los commits hechos por Claude
+
+En todo momento se usó el modelo Opus 5.5 con esfuerzo en medio
 
 ## Casos de uso
 
@@ -15,6 +25,8 @@ Claude Code añade el código en una rama y abre una Pull Request. Como Claude e
 Fecha: 22/11/2026
 
 Herramienta: Proyecto en Claude Free
+
+Modelo: Sonnet 5.5 - Esfuerzo Medio
 
 Contexto del proyecto: Las normas IEEE 1609.2 y ETSI TS 103 097 y el artículo `Securing vehicle-to-everything (V2X) communication platforms`
 
@@ -307,3 +319,15 @@ y
 ```
 La imagen sóla, no en un libro
 ```
+
+### Otros usos
+Además de los usos detallados anteriormente se usó la IA para:
+1. revisar el avance del proyecto generando informes de uso interno
+2. generar explicaciones del trabajo
+3. hacer las diapositivas de la presentación
+4. implementaciones descartadas
+5. otros textos para uso propio
+
+## Conclusión y comentario personal
+Usar la IA en este trabajo fue de extrema utilidad dado que mis conocimientos previos del tema eran nulos y mis habilidades en python no son suficientes para elaborar un trabajo como este en tan poco tiempo.
+Este trabajo es el primero que hago usando agentes de IA por lo que fui aprendiendo a cómo trabajar con ellos sobre la marcha. Por ello, la IA hacía cosas sin que se las pidiese, por ejemplo, incluír entradas en la bítacora.
